@@ -3,8 +3,8 @@
 import { useState, useEffect } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import Image from 'next/image'
-import { getBillingTargets, FlowerBillingTarget, getFamilyName } from '@/lib/flowers'
-import { calcFlowerTargetTotal } from '@/lib/flowerTotals'
+import { getFlowerList, Flower, getFamilyName } from '@/lib/flowers'
+import { calcFlowerTargetTotal, groupFlowersForInvoice, type FlowerDocumentGroup } from '@/lib/flowerTotals'
 import { getCompanyProfile, CompanyProfile } from '@/lib/company'
 import { getCustomer } from '@/lib/customers'
 import { CreateButton } from '@/components/button/CreateButton'
@@ -44,7 +44,7 @@ export default function FlowerInvoicePdfPage() {
     const params = useParams()
     const customerId = params.customerId as string
     const [loading, setLoading] = useState(true)
-    const [targets, setTargets] = useState<FlowerBillingTarget[]>([])
+    const [targets, setTargets] = useState<FlowerDocumentGroup<Flower>[]>([])
     const [company, setCompany] = useState<CompanyProfile | null>(null)
     const [customer, setCustomer] = useState<CustomerInfo | null>(null)
     const [pdfUrl, setPdfUrl] = useState<string | null>(null)
@@ -59,12 +59,12 @@ export default function FlowerInvoicePdfPage() {
     const loadData = async () => {
         try {
             const [flowersData, companyData, customerData] = await Promise.all([
-                getBillingTargets(customerId),
+                getFlowerList(customerId),
                 getCompanyProfile(),
                 getCustomer(customerId),
             ])
-            // 依頼主が1件以上いる請求先のみ表示
-            setTargets(flowersData.filter((t) => t.flowers.length > 0))
+            // 請求書は振込の供花だけ（振込の分だけ請求書を発行する）。請求先ごとに1枚
+            setTargets(groupFlowersForInvoice(flowersData))
             setCompany(companyData)
             setCustomer(customerData)
         } catch (error) {

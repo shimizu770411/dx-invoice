@@ -4,10 +4,17 @@ import {
     calcFlowerTargetTotal,
     countFlowers,
     filterFlowerTargets,
-    getFlowerTargetPaymentStatus,
-    selectPaidFlowersForReceipt,
     summarizeFlowerTargets,
+    groupFlowersForInvoice,
+    groupFlowersForReceipt,
 } from '../flowerTotals'
+import {
+    buildFlowerLabelText,
+    firstLabelLine,
+    FLOWER_REQUESTER_MAX_LENGTH,
+    parseFlowerSaveInput,
+    requiresBillTo,
+} from '../flowerFields'
 
 const flower = (amount: number, isPaid = false) => ({ amount, isPaid })
 
@@ -92,23 +99,122 @@ describe('明細単位の絞り込み', () => {
     })
 })
 
-describe('getFlowerTargetPaymentStatus', () => {
-    it('全件入金済み／一部入金／未入金', () => {
-        expect(getFlowerTargetPaymentStatus({ flowers: [flower(1, true), flower(1, true)] })).toBe('PAID')
-        expect(getFlowerTargetPaymentStatus({ flowers: [flower(1, true), flower(1, false)] })).toBe('PARTIAL')
-        expect(getFlowerTargetPaymentStatus({ flowers: [flower(1, false)] })).toBe('UNPAID')
-        expect(getFlowerTargetPaymentStatus({ flowers: [] })).toBe('UNPAID')
+describe('請求書・領収書のまとめ方（2026-12 支払い方法の追加）', () => {
+    type F = Parameters<typeof groupFlowersForInvoice>[0][number]
+    const f = (id: string, over: Partial<F> = {}): F => ({
+        id,
+        amount: 10000,
+        isPaid: false,
+        paymentMethod: 'TRANSFER',
+        flowerBillingTargetId: null,
+        billToName: null,
+        billToAddress: null,
+        billToTel: null,
+        requesterName: null,
+        labelName: `名札${id}`,
+        jointNames: null,
+        ...over,
+    })
+
+    it('請求書は振込の供花だけを載せ、同じ請求先は1枚にまとめる', () => {
+        const groups = groupFlowersForInvoice([
+            f('1', { flowerBillingTargetId: 't1', billToName: '山田', billToAddress: '那覇市' }),
+            f('2', { paymentMethod: 'VENUE' }),
+            f('3', { flowerBillingTargetId: 't1', billToName: '山田', billToAddress: '那覇市' }),
+            f('4', { paymentMethod: 'FAMILY_HOLD', flowerBillingTargetId: 't2', billToName: '佐藤', billToAddress: '浦添市' }),
+            f('5', { paymentMethod: 'KIYORAKA' }),
+        ])
+        expect(groups.map((g) => [g.id, g.billToName, g.flowers.map((x) => x.id)])).toEqual([['t1', '山田', ['1', '3']]])
+    })
+
+    it('領収書は支払い方法に関係なく入金済みだけ。請求先の無い供花は1件ずつで、宛名は名札の1行目', () => {
+        const groups = groupFlowersForReceipt([
+            f('1', { isPaid: true, flowerBillingTargetId: 't1', billToName: '山田', billToAddress: '那覇市' }),
+            f('2', { isPaid: true, paymentMethod: 'VENUE', labelName: '株式会社○○\n代表取締役 △△' }),
+            f('3', { isPaid: false, flowerBillingTargetId: 't1', billToName: '山田', billToAddress: '那覇市' }),
+            f('4', { isPaid: true, paymentMethod: 'VENUE', labelName: '親族一同' }),
+        ])
+        expect(groups.map((g) => [g.billToName, g.flowers.map((x) => x.id)])).toEqual([
+            ['山田', ['1']],
+            ['株式会社○○', ['2']],
+            ['親族一同', ['4']],
+        ])
+        // 請求先の無い供花どうしを1枚にまとめない
+        expect(new Set(groups.map((g) => g.id)).size).toBe(3)
+    })
+
+    it('請求先の無い供花でも宛名が入力されていれば宛名を使う', () => {
+        const [group] = groupFlowersForReceipt([f('1', { isPaid: true, paymentMethod: 'VENUE', billToName: '田中 一郎' })])
+        expect(group.billToName).toBe('田中 一郎')
     })
 })
 
-describe('selectPaidFlowersForReceipt', () => {
-    it('領収書には入金済みの供花だけを載せ、入金済みが無い請求先は出さない', () => {
-        const result = selectPaidFlowersForReceipt([
-            { id: 'a', flowers: [flower(10000, true), flower(20000, false)] },
-            { id: 'b', flowers: [flower(30000, false)] },
-        ])
-        expect(result).toHaveLength(1)
-        expect(result[0].id).toBe('a')
-        expect(calcFlowerTargetTotal(result[0]).totalWithTax).toBe(11000)
+describe('名札の表示（依頼主・連名を名札に統合）', () => {
+    it('仕様変更前のデータは名札と連名を改行でつなぐ。名札が空なら依頼主を使う', () => {
+        expect(buildFlowerLabelText({ requesterName: '依頼', labelName: '山田 太郎', jointNames: '山田 花子、山田 次郎' })).toBe(
+            '山田 太郎\n山田 花子、山田 次郎'
+        )
+        expect(buildFlowerLabelText({ requesterName: '依頼主 一郎', labelName: '', jointNames: null })).toBe('依頼主 一郎')
+        expect(buildFlowerLabelText({ requesterName: '依頼', labelName: '名札\n二行目', jointNames: null })).toBe('名札\n二行目')
+    })
+
+    it('依頼主に入れる1行目は空行を飛ばし、前後の空白を除いて100文字までにする', () => {
+        expect(firstLabelLine('\n  株式会社○○  \r\n代表')).toBe('株式会社○○')
+        expect(firstLabelLine('')).toBe('')
+        expect(firstLabelLine('あ'.repeat(150))).toHaveLength(FLOWER_REQUESTER_MAX_LENGTH)
+    })
+
+    it('振込のときだけ請求先が必須', () => {
+        expect(requiresBillTo('TRANSFER')).toBe(true)
+        expect(['VENUE', 'FAMILY_HOLD', 'KIYORAKA'].map(requiresBillTo)).toEqual([false, false, false])
+    })
+})
+
+describe('保存APIの入力検査 parseFlowerSaveInput', () => {
+    const base = {
+        labelName: '株式会社○○\n代表 山田',
+        paymentMethod: 'VENUE',
+        billToName: '',
+        billToAddress: '',
+        billToTel: '',
+        amount: 15000,
+        isPaid: false,
+        receiptNo: '',
+    }
+
+    it('振込以外は請求先が空でも保存でき、空欄は null、依頼主には名札の1行目が入る', () => {
+        const result = parseFlowerSaveInput(base)
+        expect(result).toEqual({
+            input: {
+                labelName: '株式会社○○\n代表 山田',
+                requesterName: '株式会社○○',
+                paymentMethod: 'VENUE',
+                billToName: null,
+                billToAddress: null,
+                billToTel: null,
+                amount: 15000,
+                isPaid: false,
+                receiptNo: null,
+            },
+        })
+    })
+
+    it('振込は請求先宛名・住所がないとはじく', () => {
+        expect(parseFlowerSaveInput({ ...base, paymentMethod: 'TRANSFER' })).toEqual({
+            error: '振込の場合は請求先宛名と請求先住所が必須です',
+        })
+        expect(
+            parseFlowerSaveInput({ ...base, paymentMethod: 'TRANSFER', billToName: '山田', billToAddress: '那覇市' })
+        ).toHaveProperty('input')
+    })
+
+    it('名札が空・支払い方法が不正・金額0・領収№の桁違いははじく', () => {
+        expect(parseFlowerSaveInput({ ...base, labelName: '  \n ' })).toHaveProperty('error')
+        expect(parseFlowerSaveInput({ ...base, paymentMethod: 'CASH' })).toHaveProperty('error')
+        expect(parseFlowerSaveInput({ ...base, amount: 0 })).toHaveProperty('error')
+        expect(parseFlowerSaveInput({ ...base, receiptNo: '12345' })).toHaveProperty('error')
+        expect(parseFlowerSaveInput({ ...base, isPaid: true, receiptNo: ' 625310 ' })).toMatchObject({
+            input: { isPaid: true, receiptNo: '625310' },
+        })
     })
 })

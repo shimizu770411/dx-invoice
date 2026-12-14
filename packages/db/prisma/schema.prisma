@@ -69,6 +69,18 @@ enum PaymentTargetType {
   FLOWER
 }
 
+// 供花の支払い方法（客先仕様書 2026-12）。請求書を出すのは振込（TRANSFER）だけ
+enum FlowerPaymentMethod {
+  // 式場支払い
+  VENUE
+  // 振込（請求書を発行する）
+  TRANSFER
+  // 喪家預け
+  FAMILY_HOLD
+  // きよらか
+  KIYORAKA
+}
+
 enum PaymentStatus {
   PAID
   CANCELLED
@@ -737,14 +749,19 @@ model InvoiceItemFree {
 model Flower {
   id            BigInt   @id @default(autoincrement())
   customerId    BigInt   @map("customer_id")
+  // 依頼主。2026-12 の仕様変更で入力欄は名札に統合し、名札の1行目を入れる
   requesterName String   @db.VarChar(100) @map("requester_name")
-  labelName     String?  @db.VarChar(100) @map("label_name")
+  // 名札（連名も含めて複数行で入れる）
+  labelName     String?  @db.VarChar(255) @map("label_name")
+  // 連名。2026-12 の仕様変更で名札に統合（新規保存では null。古いデータは画面で名札とつないで出す）
   jointNames    String?  @db.VarChar(255) @map("joint_names")
-  billToName    String   @db.VarChar(100) @map("bill_to_name")
-  billToAddress String   @db.VarChar(255) @map("bill_to_address")
+  // 請求先は振込のときだけ必須。それ以外の支払い方法では空のことがある
+  billToName    String?  @db.VarChar(100) @map("bill_to_name")
+  billToAddress String?  @db.VarChar(255) @map("bill_to_address")
   billToTel     String?  @db.VarChar(30) @map("bill_to_tel")
   deliveryTo    String?  @db.VarChar(255) @map("delivery_to")
   amount        Int      @default(0)
+  paymentMethod FlowerPaymentMethod @default(TRANSFER) @map("payment_method")
   createdAt     DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
   updatedAt     DateTime @updatedAt @db.Timestamptz(6) @map("updated_at")
 

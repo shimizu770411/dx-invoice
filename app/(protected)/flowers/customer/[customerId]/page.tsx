@@ -1,49 +1,38 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { useRouter, useParams } from 'next/navigation'
-import { getBillingTargets, deleteFlower, Flower, FlowerBillingTarget } from '@/lib/flowers'
+import { useParams } from 'next/navigation'
+import { getFlowerList, deleteFlower, Flower } from '@/lib/flowers'
 import { getCustomer } from '@/lib/customers'
-import { createFlowerPayment, cancelFlowerPayment } from '@/lib/payments'
 import { toast } from '@/hooks/use-toast'
-import { extractValidationErrorMessage, handleOperationError } from '@/lib/errorHandler'
+import { extractValidationErrorMessage, handleLoadError, handleOperationError } from '@/lib/errorHandler'
 import { useDateFormat } from '@/hooks/useDateFormat'
 import { FlowerCustomerInfo } from '../../components/FlowerCustomerInfo'
 import { FlowerFormDialog } from '../../components/FlowerFormDialog'
-import { BillingTargetDialog } from '../../components/BillingTargetDialog'
 import { DataTable } from '@/components/table/DataTable'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { CaseNavBar } from '@/components/case/CaseNavBar'
 import {
-    calcFlowerTargetTotal,
     countFlowers,
     filterFlowerTargets,
-    getFlowerTargetPaymentStatus,
+    listBillToOptions,
     summarizeFlowerTargets,
     type FlowerPaymentFilter,
-    type FlowerTargetPaymentStatus,
 } from '@/lib/flowerTotals'
+import { buildFlowerLabelText, FLOWER_PAYMENT_METHOD_LABELS } from '@/lib/flowerFields'
 
-// 供花（明細）の入金状況での絞り込み（CUSTOMER INFO と請求先一覧の間に出す）
+// 供花の入金状況での絞り込み（CUSTOMER INFO と一覧の間に出す）
 const PAYMENT_FILTER_OPTIONS: { value: FlowerPaymentFilter; label: string }[] = [
     { value: 'ALL', label: 'すべて' },
     { value: 'PAID', label: '入金済み' },
     { value: 'UNPAID', label: '未入金' },
 ]
 
-const TARGET_STATUS_LABELS: Record<FlowerTargetPaymentStatus, string> = {
-    PAID: '入金済',
-    PARTIAL: '一部入金',
-    UNPAID: '未入金',
-}
-
-// 入金状況の表示（入金済=金、一部入金=紺、未入金=赤）
-function paymentBadgeStyle(status: FlowerTargetPaymentStatus): React.CSSProperties {
-    const colors = {
-        PAID: { border: 'var(--brand-gold)', text: 'var(--brand-gold-soft)', bg: 'rgba(196, 174, 106, 0.1)' },
-        PARTIAL: { border: 'var(--brand-navy)', text: 'var(--brand-navy)', bg: 'rgba(1, 8, 62, 0.05)' },
-        UNPAID: { border: 'var(--brand-red)', text: 'var(--brand-red)', bg: 'rgba(154, 31, 40, 0.08)' },
-    }[status]
+// 領収済みの表示（領収済=金、未入金=赤）
+function paymentBadgeStyle(isPaid: boolean): React.CSSProperties {
+    const colors = isPaid
+        ? { border: 'var(--brand-gold)', text: 'var(--brand-gold-soft)', bg: 'rgba(196, 174, 106, 0.1)' }
+        : { border: 'var(--brand-red)', text: 'var(--brand-red)', bg: 'rgba(154, 31, 40, 0.08)' }
     return {
         letterSpacing: '0.15em',
         fontWeight: 500,
@@ -59,7 +48,7 @@ function paymentBadgeStyle(status: FlowerTargetPaymentStatus): React.CSSProperti
     }
 }
 
-type ActionVariant = 'navy' | 'gold' | 'alert' | 'done' | 'accent' | 'muted'
+type ActionVariant = 'navy' | 'gold' | 'alert' | 'done' | 'accent'
 
 function actionButtonStyle(variant: ActionVariant, disabled = false): React.CSSProperties {
     const base: React.CSSProperties = {
@@ -90,19 +79,9 @@ function actionButtonStyle(variant: ActionVariant, disabled = false): React.CSSP
     const activeShadow = '0 2px 4px rgba(1, 8, 62, 0.12)'
     switch (variant) {
         case 'navy':
-            return {
-                ...base,
-                backgroundColor: 'var(--brand-navy)',
-                color: '#ffffff',
-                boxShadow: activeShadow,
-            }
+            return { ...base, backgroundColor: 'var(--brand-navy)', color: '#ffffff', boxShadow: activeShadow }
         case 'gold':
-            return {
-                ...base,
-                backgroundColor: 'var(--brand-gold)',
-                color: 'var(--brand-navy-dark)',
-                boxShadow: activeShadow,
-            }
+            return { ...base, backgroundColor: 'var(--brand-gold)', color: 'var(--brand-navy-dark)', boxShadow: activeShadow }
         case 'alert':
             return {
                 ...base,
@@ -127,52 +106,38 @@ function actionButtonStyle(variant: ActionVariant, disabled = false): React.CSSP
                 borderColor: 'var(--brand-gold)',
                 boxShadow: '0 1px 2px rgba(196, 174, 106, 0.2)',
             }
-        case 'muted':
-            return {
-                ...base,
-                backgroundColor: '#ffffff',
-                color: 'var(--brand-text-muted)',
-                borderColor: 'var(--brand-border)',
-            }
         default:
             return base
     }
 }
 
+const emptyMessageStyle: React.CSSProperties = {
+    color: 'var(--brand-text-muted)',
+    letterSpacing: '0.15em',
+    padding: '32px 0',
+    textAlign: 'center',
+}
+
 export default function FlowersListPage() {
-    const router = useRouter()
     const params = useParams()
     const customerId = params.customerId as string
     const [loading, setLoading] = useState(true)
     const [customer, setCustomer] = useState<any>(null)
-    const [targets, setTargets] = useState<FlowerBillingTarget[]>([])
-    const [dialogState, setDialogState] = useState<{
-        open: boolean
-        flower: Flower | null
-        initialBillingTargetId?: string
-    }>({
+    const [flowers, setFlowers] = useState<Flower[]>([])
+    const [dialogState, setDialogState] = useState<{ open: boolean; flower: Flower | null }>({
         open: false,
         flower: null,
     })
-    const [targetDialogState, setTargetDialogState] = useState<{ open: boolean; target: FlowerBillingTarget | null }>({
-        open: false,
-        target: null,
-    })
     const [paymentFilter, setPaymentFilter] = useState<FlowerPaymentFilter>('ALL')
-    const [payingFlowerId, setPayingFlowerId] = useState<string | null>(null)
     const formatDate = useDateFormat()
 
     const loadData = useCallback(async () => {
         try {
-            const [customerData, flowersData] = await Promise.all([
-                getCustomer(customerId),
-                getBillingTargets(customerId),
-            ])
+            const [customerData, flowerList] = await Promise.all([getCustomer(customerId), getFlowerList(customerId)])
             setCustomer(customerData)
-            setTargets(flowersData)
+            setFlowers(flowerList)
         } catch (error) {
-            console.error('Failed to load data:', error)
-            toast({ title: 'データの読み込みに失敗しました', variant: 'destructive', duration: 3000 })
+            handleLoadError(error)
         } finally {
             setLoading(false)
         }
@@ -189,36 +154,14 @@ export default function FlowersListPage() {
             toast({ title: '削除しました', variant: 'success', duration: 2000 })
             loadData()
         } catch (error) {
-            console.error('Failed to delete flower:', error)
-            toast({ title: '削除に失敗しました', variant: 'destructive', duration: 3000 })
+            handleOperationError(error, extractValidationErrorMessage(error) ?? '削除に失敗しました')
         }
     }
 
-    // 入金は供花1件ごと（請求先単位のまとめて入金は廃止）
-    const handlePayment = async (flower: Flower) => {
-        if (payingFlowerId) return
-        setPayingFlowerId(flower.id)
-        try {
-            if (flower.isPaid) {
-                await cancelFlowerPayment(flower.id)
-                toast({ title: '入金を取り消しました', variant: 'success', duration: 2000 })
-            } else {
-                await createFlowerPayment(flower.id)
-                toast({ title: '入金完了にしました', variant: 'success', duration: 2000 })
-            }
-            await loadData()
-        } catch (error) {
-            handleOperationError(error, extractValidationErrorMessage(error) ?? '入金処理に失敗しました')
-        } finally {
-            setPayingFlowerId(null)
-        }
-    }
-
-    // 合計は絞り込みに関係なく案件全体で出す
-    const totals = summarizeFlowerTargets(targets)
-    // 絞り込みは供花（明細）単位。請求先の合計・入金状況は絞り込み前の全供花で出す
-    const visibleTargets = filterFlowerTargets(targets, paymentFilter)
-    const fullTargetById = new Map(targets.map((t) => [t.id, t]))
+    // 請求先でまとめない1つの一覧。合計・絞り込みの計算は請求先単位の関数に「全体で1つ」として渡す
+    const wholeCase = [{ flowers }]
+    const totals = summarizeFlowerTargets(wholeCase)
+    const visibleFlowers = filterFlowerTargets(wholeCase, paymentFilter)[0]?.flowers ?? []
 
     if (loading) {
         return (
@@ -241,33 +184,22 @@ export default function FlowersListPage() {
                 title="供花一覧"
                 actions={
                     <>
+                        {/* 請求書は振込の供花だけ */}
                         <button
                             onClick={() => window.open(`/api/pdf/flower-invoice/${customerId}`, '_blank')}
-                            style={{
-                                ...actionButtonStyle('accent'),
-                                padding: '10px 22px',
-                                fontSize: '15px',
-                            }}
+                            style={{ ...actionButtonStyle('accent'), padding: '10px 22px', fontSize: '15px' }}
                         >
                             請求書一括印刷
                         </button>
                         <button
                             onClick={() => window.open(`/api/pdf/flower/${customerId}`, '_blank')}
-                            style={{
-                                ...actionButtonStyle('gold'),
-                                padding: '10px 22px',
-                                fontSize: '15px',
-                            }}
+                            style={{ ...actionButtonStyle('gold'), padding: '10px 22px', fontSize: '15px' }}
                         >
                             領収書一括印刷
                         </button>
                         <button
                             onClick={() => setDialogState({ open: true, flower: null })}
-                            style={{
-                                ...actionButtonStyle('navy'),
-                                padding: '10px 22px',
-                                fontSize: '15px',
-                            }}
+                            style={{ ...actionButtonStyle('navy'), padding: '10px 22px', fontSize: '15px' }}
                         >
                             ＋ 供花 新規登録
                         </button>
@@ -279,7 +211,7 @@ export default function FlowersListPage() {
             {customer && <FlowerCustomerInfo customer={customer} totals={totals} />}
 
             {/* 入金状況での絞り込み（案件一覧のクイックフィルターと同じ見た目） */}
-            {targets.length > 0 && (
+            {flowers.length > 0 && (
                 <div className="mb-4 flex items-center justify-end gap-3">
                     <span
                         className="font-mincho"
@@ -308,276 +240,113 @@ export default function FlowersListPage() {
                                     color: active ? '#ffffff' : 'var(--brand-navy)',
                                 }}
                             >
-                                {label}（{countFlowers(targets, value)}）
+                                {label}（{countFlowers(wholeCase, value)}）
                             </button>
                         )
                     })}
                 </div>
             )}
 
-            {/* 供花一覧（請求先単位） */}
-            {targets.length > 0 && visibleTargets.length === 0 ? (
-                <p
-                    className="font-mincho"
-                    style={{
-                        color: 'var(--brand-text-muted)',
-                        letterSpacing: '0.15em',
-                        padding: '32px 0',
-                        textAlign: 'center',
-                    }}
-                >
-                    {paymentFilter === 'PAID' ? '入金済みの供花はありません' : '未入金の供花はありません'}
-                </p>
-            ) : targets.length === 0 ? (
-                <p
-                    className="font-mincho"
-                    style={{
-                        color: 'var(--brand-text-muted)',
-                        letterSpacing: '0.15em',
-                        padding: '32px 0',
-                        textAlign: 'center',
-                    }}
-                >
-                    請求先が登録されていません
+            {/* 供花一覧（名札・金額・領収済み） */}
+            {flowers.length > 0 && visibleFlowers.length === 0 ? (
+                <p className="font-mincho" style={emptyMessageStyle}>
+                    {paymentFilter === 'PAID' ? '領収済みの供花はありません' : '未入金の供花はありません'}
                 </p>
             ) : (
-                visibleTargets.map((target) => {
-                    const fullTarget = fullTargetById.get(target.id) ?? target
-                    // 画面の金額は明細に合わせて税抜で統一する（税込は請求書・領収書PDFで出す）
-                    const { subtotal } = calcFlowerTargetTotal(fullTarget)
-                    const targetStatus = getFlowerTargetPaymentStatus(fullTarget)
-                    return (
-                        <div
-                            key={target.id}
-                            className="mb-8"
-                            style={{
-                                border: '1px solid var(--brand-border)',
-                                backgroundColor: '#ffffff',
-                                boxShadow: '0 1px 2px rgba(1, 8, 62, 0.04)',
-                            }}
-                        >
-                            {/* 請求先ヘッダー */}
-                            <div
-                                className="flex items-center justify-between"
-                                style={{
-                                    padding: '20px 28px',
-                                    backgroundColor: 'var(--brand-ivory-light)',
-                                    borderBottom: '1px solid var(--brand-border)',
-                                }}
-                            >
-                                <div>
-                                    <div className="flex items-center gap-3 mb-1">
-                                        <p
+                <div
+                    style={{
+                        border: '1px solid var(--brand-border)',
+                        backgroundColor: '#ffffff',
+                        boxShadow: '0 1px 2px rgba(1, 8, 62, 0.04)',
+                        padding: '8px 16px 16px',
+                    }}
+                >
+                    <DataTable<Flower>
+                        // 名札・請求先宛名は幅を指定せず、残りを分ける
+                        fixedLayout
+                        columns={[
+                            {
+                                key: 'labelName',
+                                label: '名札',
+                                // 連名を含む複数行をそのまま出す
+                                render: (f) => <span className="whitespace-pre-line">{buildFlowerLabelText(f) || '-'}</span>,
+                            },
+                            {
+                                key: 'paymentMethod',
+                                label: '支払い方法',
+                                width: '130px',
+                                render: (f) => FLOWER_PAYMENT_METHOD_LABELS[f.paymentMethod] ?? '-',
+                            },
+                            {
+                                key: 'billToName',
+                                label: '請求先宛名',
+                                render: (f) => f.billToName || '-',
+                            },
+                            {
+                                key: 'amount',
+                                label: '金額（税抜）',
+                                // ¥9,999,999（百万円の単位）まで1行に収まる幅
+                                width: '140px',
+                                render: (f) => `¥${f.amount.toLocaleString()}`,
+                            },
+                            {
+                                key: 'isPaid',
+                                label: '領収済み',
+                                width: '130px',
+                                render: (f) => (
+                                    <div className="flex flex-col items-start gap-1">
+                                        <span
                                             className="font-mincho"
-                                            style={{
-                                                fontSize: '12px',
-                                                color: 'var(--brand-gold-soft)',
-                                                letterSpacing: '0.15em',
-                                                fontWeight: 500,
-                                            }}
+                                            style={{ ...paymentBadgeStyle(f.isPaid === true), padding: '4px 12px', fontSize: '13px' }}
                                         >
-                                            請求先
-                                        </p>
-                                        <button
-                                            onClick={() => setTargetDialogState({ open: true, target })}
-                                            className="cursor-pointer"
-                                            style={{
-                                                border: 'none',
-                                                background: 'transparent',
-                                                color: 'var(--brand-text-muted)',
-                                                padding: 0,
-                                                lineHeight: 1,
-                                            }}
-                                            title="請求先を編集"
-                                            aria-label="請求先を編集"
-                                        >
-                                            <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
-                                                edit
-                                            </span>
-                                        </button>
-                                    </div>
-                                    <h3
-                                        className="font-mincho mb-1"
-                                        style={{
-                                            fontSize: '18px',
-                                            fontWeight: 600,
-                                            color: 'var(--brand-navy)',
-                                            letterSpacing: '0.15em',
-                                        }}
-                                    >
-                                        {target.billToName}
-                                    </h3>
-                                    <div
-                                        className="font-mincho"
-                                        style={{
-                                            fontSize: '13px',
-                                            color: 'var(--brand-text-muted)',
-                                            letterSpacing: '0.05em',
-                                        }}
-                                    >
-                                        <p>{target.billToAddress}</p>
-                                        {target.billToTel && <p>電話：{target.billToTel}</p>}
-                                    </div>
-                                </div>
-
-                                <div className="flex flex-col items-end gap-3">
-                                    {fullTarget.flowers.length > 0 && (
-                                        <div className="text-right">
-                                            <p
-                                                className="font-mincho"
-                                                style={{
-                                                    fontSize: '12px',
-                                                    color: 'var(--brand-gold-soft)',
-                                                    letterSpacing: '0.15em',
-                                                    marginBottom: '2px',
-                                                }}
-                                            >
-                                                合計（税抜）
-                                            </p>
-                                            <p
-                                                className="font-mincho"
-                                                style={{
-                                                    fontSize: '22px',
-                                                    fontWeight: 600,
-                                                    color: 'var(--brand-navy)',
-                                                    letterSpacing: '0.05em',
-                                                }}
-                                            >
-                                                ¥{subtotal.toLocaleString()}
-                                            </p>
-                                        </div>
-                                    )}
-                                    <div className="flex items-center gap-2">
-                                        <button
-                                            onClick={() =>
-                                                setDialogState({
-                                                    open: true,
-                                                    flower: null,
-                                                    initialBillingTargetId: target.id,
-                                                })
-                                            }
-                                            style={{
-                                                ...actionButtonStyle('navy'),
-                                                gap: '4px',
-                                            }}
-                                        >
-                                            <span
-                                                className="material-symbols-outlined"
-                                                style={{ fontSize: '18px', lineHeight: 1 }}
-                                                aria-hidden
-                                            >
-                                                add
-                                            </span>
-                                            この請求先で追加
-                                        </button>
-                                        {/* 入金は明細ごと。ここでは請求先全体の状況だけを表示する */}
-                                        {fullTarget.flowers.length > 0 && (
-                                            <span
-                                                className="font-mincho"
-                                                style={{ ...paymentBadgeStyle(targetStatus), padding: '8px 18px', fontSize: '14px' }}
-                                            >
-                                                {TARGET_STATUS_LABELS[targetStatus]}
+                                            {f.isPaid ? '領収済' : '未入金'}
+                                        </span>
+                                        {f.isPaid && f.paidAt && (
+                                            <span style={{ fontSize: '12px', color: 'var(--brand-text-muted)' }}>
+                                                {formatDate(f.paidAt)}
                                             </span>
                                         )}
                                     </div>
+                                ),
+                            },
+                            {
+                                key: 'receiptNo',
+                                label: '領収№',
+                                width: '110px',
+                                render: (f) => f.receiptNo || '-',
+                            },
+                        ]}
+                        actionColumn={{
+                            key: 'actions',
+                            label: '操作',
+                            width: '190px',
+                            render: (flower) => (
+                                <div className="flex justify-center gap-2 [&>button]:whitespace-nowrap [&>button]:!px-3">
+                                    {/* 領収済みの供花も開ける（領収済み・領収№だけ変えられる。チェックを外すと入金取消） */}
+                                    <button
+                                        onClick={() => setDialogState({ open: true, flower })}
+                                        style={actionButtonStyle('done')}
+                                    >
+                                        編集
+                                    </button>
+                                    {/* 領収済みの供花は、入金・領収書と食い違わないよう削除不可 */}
+                                    <button
+                                        onClick={() => !flower.isPaid && handleDeleteFlower(flower.id)}
+                                        disabled={flower.isPaid}
+                                        title={flower.isPaid ? '領収済みの供花は削除できません' : undefined}
+                                        style={actionButtonStyle('alert', flower.isPaid)}
+                                    >
+                                        削除
+                                    </button>
                                 </div>
-                            </div>
-
-                            {/* 供花明細テーブル */}
-                            <div style={{ padding: '8px 16px 16px' }}>
-                                <DataTable<Flower>
-                                    // 依頼主・名札・連名は幅を指定せず、金額・入金・操作を除いた残りを三等分する
-                                    fixedLayout
-                                    columns={[
-                                        { key: 'requesterName', label: '依頼主' },
-                                        {
-                                            key: 'labelName',
-                                            label: '名札',
-                                            render: (f) => f.labelName || '-',
-                                        },
-                                        {
-                                            key: 'jointNames',
-                                            label: '連名',
-                                            render: (f) => f.jointNames || '-',
-                                        },
-                                        {
-                                            key: 'amount',
-                                            label: '金額',
-                                            // ¥9,999,999（百万円の単位）まで1行に収まる幅
-                                            width: '140px',
-                                            render: (f) => `¥${f.amount.toLocaleString()}`,
-                                        },
-                                        {
-                                            key: 'isPaid',
-                                            label: '入金',
-                                            width: '150px',
-                                            render: (f) => (
-                                                <div className="flex flex-col items-start gap-1">
-                                                    <span
-                                                        className="font-mincho"
-                                                        style={{
-                                                            ...paymentBadgeStyle(f.isPaid ? 'PAID' : 'UNPAID'),
-                                                            padding: '4px 12px',
-                                                            fontSize: '13px',
-                                                        }}
-                                                    >
-                                                        {f.isPaid ? '入金済' : '未入金'}
-                                                    </span>
-                                                    {f.isPaid && f.paidAt && (
-                                                        <span style={{ fontSize: '12px', color: 'var(--brand-text-muted)' }}>
-                                                            {formatDate(f.paidAt)}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            ),
-                                        },
-                                    ]}
-                                    actionColumn={{
-                                        key: 'actions',
-                                        label: '操作',
-                                        width: '300px',
-                                        render: (flower) => (
-                                            <div className="flex justify-center gap-2 [&>button]:whitespace-nowrap [&>button]:!px-3">
-                                                <button
-                                                    onClick={() => handlePayment(flower)}
-                                                    disabled={payingFlowerId !== null}
-                                                    style={actionButtonStyle(
-                                                        flower.isPaid ? 'alert' : 'gold',
-                                                        payingFlowerId !== null
-                                                    )}
-                                                >
-                                                    {flower.isPaid ? '入金取消' : '入金完了'}
-                                                </button>
-                                                {/* 入金済みの供花は、金額や請求先が入金・領収書と食い違わないよう編集・削除不可 */}
-                                                <button
-                                                    onClick={() =>
-                                                        !flower.isPaid &&
-                                                        setDialogState({ open: true, flower })
-                                                    }
-                                                    disabled={flower.isPaid}
-                                                    style={actionButtonStyle('done', flower.isPaid)}
-                                                >
-                                                    編集
-                                                </button>
-                                                <button
-                                                    onClick={() => !flower.isPaid && handleDeleteFlower(flower.id)}
-                                                    disabled={flower.isPaid}
-                                                    style={actionButtonStyle('alert', flower.isPaid)}
-                                                >
-                                                    削除
-                                                </button>
-                                            </div>
-                                        ),
-                                    }}
-                                    data={target.flowers}
-                                    itemsPerPage={50}
-                                    emptyMessage="供花が登録されていません"
-                                    rowKey={(f) => f.id}
-                                />
-                            </div>
-                        </div>
-                    )
-                })
+                            ),
+                        }}
+                        data={visibleFlowers}
+                        itemsPerPage={50}
+                        emptyMessage="供花が登録されていません"
+                        rowKey={(f) => f.id}
+                    />
+                </div>
             )}
 
             {/* 供花 新規登録 / 編集ダイアログ */}
@@ -586,17 +355,7 @@ export default function FlowersListPage() {
                 onOpenChange={(open) => setDialogState((prev) => ({ ...prev, open }))}
                 customerId={customerId}
                 flower={dialogState.flower}
-                billingTargets={targets}
-                initialBillingTargetId={dialogState.initialBillingTargetId}
-                onSuccess={loadData}
-            />
-
-            {/* 請求先 登録 / 編集ダイアログ */}
-            <BillingTargetDialog
-                open={targetDialogState.open}
-                onOpenChange={(open) => setTargetDialogState((prev) => ({ ...prev, open }))}
-                customerId={customerId}
-                target={targetDialogState.target}
+                billToOptions={listBillToOptions(flowers)}
                 onSuccess={loadData}
             />
         </div>

@@ -1,43 +1,55 @@
 import { z } from 'zod'
+import {
+    FLOWER_LABEL_MAX_LENGTH,
+    FLOWER_MIN_AMOUNT,
+    FLOWER_PAYMENT_METHODS,
+    INVOICED_PAYMENT_METHOD,
+    requiresBillTo,
+} from '@/lib/flowerFields'
+import { isValidReceiptNo, RECEIPT_NO_INVALID_MESSAGE } from '@/lib/receiptNo'
 
-// 請求先フォームスキーマ
-export const billingTargetFormSchema = z.object({
-    billToName: z.string().min(1, '請求先名は必須です'),
-    billToAddress: z.string().min(1, '請求先住所は必須です'),
-    billToTel: z.string(),
-})
-
-export type BillingTargetFormData = z.infer<typeof billingTargetFormSchema>
-
-export const BILLING_TARGET_DEFAULT: BillingTargetFormData = {
-    billToName: '',
-    billToAddress: '',
-    billToTel: '',
-}
-
-// 供花フォームスキーマ
-export const flowerFormSchema = z.object({
-    flowerBillingTargetId: z.string(),
-    requesterName: z.string().min(1, '依頼主は必須です'),
-    labelName: z.string(),
-    jointNames: z.string(),
-    billToName: z.string().min(1, '請求先名は必須です'),
-    billToAddress: z.string().min(1, '請求先住所は必須です'),
-    billToTel: z.string(),
-    deliveryTo: z.string(),
-    amount: z.coerce.number({ invalid_type_error: '金額を入力してください' }).min(1, '金額は1以上で入力してください'),
-})
+// 供花フォームスキーマ（2026-12 客先仕様書: 名札・支払い方法・請求先・金額・領収済み・領収№）
+// 同じ条件をサーバーでも確かめている（lib/flowerFields.ts の parseFlowerSaveInput）
+export const flowerFormSchema = z
+    .object({
+        // 登録済みの請求先から宛名・住所・連絡先を埋めるための選択（保存はしない。紐付けは宛名・住所・電話で決まる）
+        flowerBillingTargetId: z.string(),
+        labelName: z
+            .string()
+            .trim()
+            .min(1, '名札は必須です')
+            .max(FLOWER_LABEL_MAX_LENGTH, `名札は${FLOWER_LABEL_MAX_LENGTH}文字以内で入力してください`),
+        paymentMethod: z.enum(FLOWER_PAYMENT_METHODS, { errorMap: () => ({ message: '支払い方法を選択してください' }) }),
+        billToName: z.string(),
+        billToAddress: z.string(),
+        billToTel: z.string(),
+        amount: z.coerce
+            .number({ invalid_type_error: '金額を入力してください' })
+            .min(FLOWER_MIN_AMOUNT, '金額は1以上で入力してください'),
+        isPaid: z.boolean(),
+        receiptNo: z.string().refine(isValidReceiptNo, RECEIPT_NO_INVALID_MESSAGE),
+    })
+    .superRefine((data, ctx) => {
+        // 振込の分だけ請求書を出すので、請求先が必須なのは振込のときだけ
+        if (!requiresBillTo(data.paymentMethod)) return
+        if (!data.billToName.trim()) {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['billToName'], message: '振込の場合は請求先宛名が必須です' })
+        }
+        if (!data.billToAddress.trim()) {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['billToAddress'], message: '振込の場合は請求先住所が必須です' })
+        }
+    })
 
 export type FlowerFormData = z.infer<typeof flowerFormSchema>
 
 export const DEFAULT_FORM_VALUES: FlowerFormData = {
     flowerBillingTargetId: '',
-    requesterName: '',
     labelName: '',
-    jointNames: '',
+    paymentMethod: INVOICED_PAYMENT_METHOD,
     billToName: '',
     billToAddress: '',
     billToTel: '',
-    deliveryTo: '',
     amount: 0,
+    isPaid: false,
+    receiptNo: '',
 }
