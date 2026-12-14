@@ -324,6 +324,8 @@ const DOCUMENTS: DocumentSpec[] = [
             'religion',
             'estimateDisplayName',
             'chiefMournerName',
+            'chiefMournerLastName',
+            'chiefMournerFirstName',
             'chiefMournerRelation',
             'chiefMournerCityId',
             'chiefMournerTownId',

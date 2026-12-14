@@ -27,6 +27,22 @@ export function ChiefMournerTab() {
                 error={errors.chiefMournerRelation}
             />
 
+            {/* 喪主姓（フリガナ） */}
+            <FormInput<CaseFormData>
+                name="chiefMournerLastName"
+                control={control}
+                label="喪主姓（フリガナ）"
+                error={errors.chiefMournerLastName}
+            />
+
+            {/* 喪主名（フリガナ） */}
+            <FormInput<CaseFormData>
+                name="chiefMournerFirstName"
+                control={control}
+                label="喪主名（フリガナ）"
+                error={errors.chiefMournerFirstName}
+            />
+
             {/* 住所 */}
             <div style={{ gridColumn: '1 / -1' }}>
                 <FormInputWithPostalSearch<CaseFormData>

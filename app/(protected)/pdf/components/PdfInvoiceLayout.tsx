@@ -114,6 +114,8 @@ export type PdfDocumentCustomer = {
     diedAt?: string | Date | null
     diedAtTimeUnspecified?: boolean | null
     chiefMournerName?: string
+    chiefMournerLastName?: string | null
+    chiefMournerFirstName?: string | null
     chiefMournerTel?: string
     chiefMournerAddress?: string
     chiefMournerRelation?: string | null
@@ -206,8 +208,11 @@ type Props = {
     paymentStamp?: InvoicePaymentStamp
     /** 下部の自由入力行の単価・数量を出すか（自社情報管理の設定）。未指定なら両方出す */
     freeItemDisplay?: FreeItemDisplay
-    /** 故人名の上にフリガナを出す（見積書のみ）。見出し・故人名を小さくし、ヘッダー全体の高さは変えない */
-    showDeceasedKana?: boolean
+    /**
+     * 故人名・喪主名の上にフリガナを出す（見積書のみ）。
+     * 故人名は見出し・故人名を小さくし、喪主名は行の上下の余白を詰めて、どちらも高さは変えない
+     */
+    showKana?: boolean
 }
 
 // 支払合計ブロックの罫線の長さ。備考欄の幅いっぱいだと不格好なため、
@@ -530,9 +535,15 @@ function getKanaLayoutDeceasedNameFontSize(name?: string | null): string {
     return '0.7rem'
 }
 
+// ── 喪主名の上にフリガナを出す場合（見積書のみ）の寸法 ──
+// 喪主名の行の高さは右隣の「続柄」欄（見出し＋値の2段）で決まり、名前の欄には上下に余白がある。
+// フリガナを出すときは名前の欄の上下の余白を詰めてそこに収め、行の高さ（＝下の日時欄・備考欄の位置）は変えない
+const CHIEF_MOURNER_KANA_FONT_PX = 8
+const CHIEF_MOURNER_KANA_LINE_HEIGHT_PX = 10
+
 // 「姓　名」の形にする。登録値をそのまま並べるだけで、重複などの補正はしない（揺れはデータ側で直す）
-function formatDeceasedKana(customer?: PdfDocumentCustomer | null): string {
-    return [customer?.deceasedLastName, customer?.deceasedFirstName]
+function formatKana(lastName?: string | null, firstName?: string | null): string {
+    return [lastName, firstName]
         .map((v) => (v ?? '').trim())
         .filter((v) => v !== '')
         .join(KANA_SEPARATOR)
@@ -686,7 +697,7 @@ export function PdfInvoiceLayout({
     remarksFooterLines = [],
     paymentStamp,
     freeItemDisplay = DEFAULT_FREE_ITEM_DISPLAY,
-    showDeceasedKana = false,
+    showKana = false,
 }: Props) {
     const { docNo, membershipPaidAmount, items } = doc
     const docAny = doc as any
@@ -1044,7 +1055,7 @@ export function PdfInvoiceLayout({
                 {/* タイトル */}
                 <div className="grid grid-cols-[1fr_2fr_171.5px] items-end border-b-2 border-black px-2 py-1">
                     <div>&nbsp;</div>
-                    {showDeceasedKana ? (
+                    {showKana ? (
                         <h1
                             className="text-center font-black tracking-widest whitespace-nowrap"
                             style={{
@@ -1077,7 +1088,7 @@ export function PdfInvoiceLayout({
                 <div className="border-b-2 border-black">
                     <div className="grid grid-cols-[1fr_2fr_171.5px] items-center px-2 py-1">
                         <div>&nbsp;</div>
-                        {showDeceasedKana ? (
+                        {showKana ? (
                             <div className="text-center">
                                 {/* フリガナ。空でも行の高さは確保する（ヘッダーの高さを一定に保つため） */}
                                 <div
@@ -1089,7 +1100,7 @@ export function PdfInvoiceLayout({
                                         height: `${KANA_LAYOUT_KANA_LINE_HEIGHT_PX}px`,
                                     }}
                                 >
-                                    {formatDeceasedKana(customer)}
+                                    {formatKana(customer?.deceasedLastName, customer?.deceasedFirstName)}
                                 </div>
                                 <div
                                     className="inline-block whitespace-nowrap border-b border-black pb-[4px] align-bottom font-black tracking-wide"
@@ -1428,6 +1439,10 @@ export function PdfInvoiceLayout({
                                             label: '喪主名',
                                             data: customer?.chiefMournerName,
                                             relData: customer?.chiefMournerRelation ?? '',
+                                            // 見積書のみ。空でもフリガナの行は確保する（他の書類と行の高さをそろえる考え方は故人名と同じ）
+                                            kana: showKana
+                                                ? formatKana(customer?.chiefMournerLastName, customer?.chiefMournerFirstName)
+                                                : undefined,
                                         },
                                         // 支払者が喪主と同じときは、手書き伝票と同じく同上・〃で表す。
                                         // 同じ内容を4行ぶん書き写すと、別人かどうかが読み取りにくい
@@ -1453,8 +1468,9 @@ export function PdfInvoiceLayout({
                                         label: string
                                         data?: string | null
                                         relData?: string | null
+                                        kana?: string
                                     }[]
-                                ).map(({ label, data, relData }, i) => (
+                                ).map(({ label, data, relData, kana }, i) => (
                                     <tr key={i} className="border-b border-black">
                                         <th
                                             className="w-[5em] border-r border-black p-1 font-normal"
@@ -1466,9 +1482,27 @@ export function PdfInvoiceLayout({
                                                 ))}
                                             </div>
                                         </th>
-                                        <td className="px-1 py-1.5" colSpan={relData != null ? 1 : 2}>
-                                            {data ?? ''}
-                                        </td>
+                                        {kana !== undefined ? (
+                                            // フリガナの分だけ上下の余白を詰める（行の高さは続柄欄で決まるので変わらない）
+                                            <td className="px-1 py-0" colSpan={relData != null ? 1 : 2}>
+                                                <div
+                                                    data-testid="chief-mourner-kana"
+                                                    className="whitespace-nowrap"
+                                                    style={{
+                                                        fontSize: `${CHIEF_MOURNER_KANA_FONT_PX}px`,
+                                                        lineHeight: `${CHIEF_MOURNER_KANA_LINE_HEIGHT_PX}px`,
+                                                        height: `${CHIEF_MOURNER_KANA_LINE_HEIGHT_PX}px`,
+                                                    }}
+                                                >
+                                                    {kana}
+                                                </div>
+                                                <div>{data ?? ''}</div>
+                                            </td>
+                                        ) : (
+                                            <td className="px-1 py-1.5" colSpan={relData != null ? 1 : 2}>
+                                                {data ?? ''}
+                                            </td>
+                                        )}
                                         {relData != null && (
                                             <td
                                                 className="w-[4em] border-l border-black text-center"

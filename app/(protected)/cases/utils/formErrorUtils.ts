@@ -7,7 +7,7 @@ import { CaseFormData } from '../schemas/CaseFormSchema'
 // タブの警告アイコンが点かず、送信時のタブ自動切り替えでも行き先が見つからない
 export const TAB_FIELDS = {
     deceasedInfo: ['receptionAt', 'diedAt', 'diedAtTimeUnspecified', 'deceasedName', 'deceasedLastName', 'deceasedFirstName', 'gender', 'age', 'religion', 'estimateDisplayName'],
-    chiefMourner: ['chiefMournerName', 'chiefMournerRelation', 'chiefMournerPostalCode', 'chiefMournerCityId', 'chiefMournerTownId', 'chiefMournerAddress', 'chiefMournerTel'],
+    chiefMourner: ['chiefMournerName', 'chiefMournerLastName', 'chiefMournerFirstName', 'chiefMournerRelation', 'chiefMournerPostalCode', 'chiefMournerCityId', 'chiefMournerTownId', 'chiefMournerAddress', 'chiefMournerTel'],
     payer: ['sameAsChiefMourner', 'payerName', 'payerRelation', 'payerPostalCode', 'payerAddress', 'payerTel'],
     wake: ['pickupPlace', 'wakeAt', 'wakeAtTimeUnspecified', 'wakePlace', 'departureAt', 'departureAtTimeUnspecified', 'departurePlace'],
     funeralInfo: ['storeId', 'funeralFrom', 'funeralTo', 'funeralPlace', 'returnAt', 'returnAtTimeUnspecified', 'returnPlace'],

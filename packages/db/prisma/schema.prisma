@@ -179,7 +179,10 @@ model Customer {
   religion              String?   @db.VarChar(50)
   estimateDisplayName   String?   @db.VarChar(8) @map("estimate_display_name")
   chiefMournerName      String?   @db.VarChar(100) @map("chief_mourner_name")
-  chiefMournerRelation  String?   @db.VarChar(50) @map("chief_mourner_relation")
+  // 喪主のフリガナ（姓・名）。故人の deceasedLastName / deceasedFirstName と同じ作り。見積書PDFの喪主名の上に出す
+  chiefMournerLastName  String?   @db.VarChar(50) @map("chief_mourner_last_name")
+  chiefMournerFirstName String?   @db.VarChar(50) @map("chief_mourner_first_name")
+  chiefMournerRelation String?   @db.VarChar(50) @map("chief_mourner_relation")
   chiefMournerCityId    BigInt?   @map("chief_mourner_city_id")
   chiefMournerTownId    BigInt?   @map("chief_mourner_town_id")
   chiefMournerAddress   String?   @db.VarChar(255) @map("chief_mourner_address")
