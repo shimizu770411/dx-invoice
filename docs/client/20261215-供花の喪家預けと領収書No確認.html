@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>供花の「喪家預け」と領収書No.のご確認</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@500;600;700&display=swap">
+
+<style>
+:root {
+    --ground: #faf9f5;
+    --surface: #ffffff;
+    --sunk: #f3f1ea;
+    --ink: #1a1a1a;
+    --ink-muted: #6b6b6b;
+    --navy: #020e70;
+    --navy-wash: #eef0fb;
+    --gold: #c4ae6a;
+    --gold-soft: #8a7e5c;
+    --gold-wash: #f6f1e2;
+    --red: #9a1f28;
+    --red-wash: #f8eeef;
+    --rule: #e5e1d4;
+    --rule-strong: #d4cfc0;
+    --faded: #b9b5a8;
+
+    --serif: "Noto Serif JP", "Yu Mincho", "游明朝", serif;
+    --sans: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+    --garamond: "EB Garamond", "Noto Serif JP", serif;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --ground: #0b0d1a;
+        --surface: #141830;
+        --sunk: #0f1225;
+        --ink: #ece9e1;
+        --ink-muted: #a3a096;
+        --navy: #9aa4ff;
+        --navy-wash: #1b2047;
+        --gold: #dcc98d;
+        --gold-soft: #bcab7c;
+        --gold-wash: #26220f;
+        --red: #e58690;
+        --red-wash: #2d1519;
+        --rule: #2b2f4d;
+        --rule-strong: #3a3f63;
+        --faded: #555a7a;
+    }
+}
+
+* { box-sizing: border-box; }
+
+body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 17px;
+    line-height: 1.9;
+    padding-inline: 20px;
+    -webkit-font-smoothing: antialiased;
+}
+
+.page {
+    max-width: 880px;
+    margin-inline: auto;
+    padding-block: 48px 72px;
+    display: flex;
+    flex-direction: column;
+    gap: 56px;
+}
+
+.eyebrow {
+    font-family: var(--garamond);
+    font-size: 12px;
+    letter-spacing: 0.3em;
+    color: var(--gold-soft);
+    text-transform: uppercase;
+    margin: 0;
+}
+
+h1 {
+    font-family: var(--serif);
+    font-size: clamp(27px, 5.6vw, 38px);
+    font-weight: 600;
+    line-height: 1.45;
+    letter-spacing: 0.06em;
+    color: var(--navy);
+    margin: 14px 0 0;
+    text-wrap: balance;
+}
+
+h2 {
+    font-family: var(--serif);
+    font-size: clamp(21px, 4.2vw, 26px);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--navy);
+    margin: 0;
+    text-wrap: balance;
+}
+
+p { margin: 0; }
+
+section { display: flex; flex-direction: column; gap: 22px; }
+
+.section-head {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid var(--rule);
+}
+
+.lede { font-size: 17px; color: var(--ink-muted); line-height: 2; }
+.note { font-size: 14.5px; color: var(--ink-muted); line-height: 1.85; }
+
+/* ---- 表紙 ---- */
+.cover { border-top: 5px solid var(--navy); padding-top: 30px; gap: 0; }
+
+.cover .meta {
+    margin-top: 26px;
+    padding: 20px 22px;
+    background: var(--sunk);
+    border-left: 4px solid var(--gold);
+    font-size: 16px;
+    line-height: 2;
+}
+
+.cover .meta strong { font-family: var(--serif); color: var(--navy); font-weight: 600; }
+
+/* ---- 回答の一覧 ---- */
+.answers { width: 100%; border-collapse: collapse; font-size: 15.5px; }
+.answers th, .answers td { border: 1px solid var(--rule); padding: 12px 14px; text-align: left; line-height: 1.75; vertical-align: top; }
+.answers thead th { background: var(--navy-wash); font-family: var(--serif); font-weight: 600; color: var(--navy); }
+.answers td { background: var(--surface); }
+.status { font-weight: 700; white-space: nowrap; }
+.status.done { color: var(--gold-soft); }
+.status.todo { color: var(--red); }
+
+/* ---- お金の流れ図 ---- */
+.flow {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    padding: 24px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.flow-row {
+    display: grid;
+    grid-template-columns: 9.5em 2em 1fr;
+    align-items: center;
+    gap: 10px;
+}
+
+.flow-row .pay {
+    font-family: var(--serif);
+    font-weight: 600;
+    padding: 8px 10px;
+    border: 2px solid var(--rule-strong);
+    background: var(--sunk);
+    text-align: center;
+    font-size: 15.5px;
+}
+
+.flow-row .arr { color: var(--gold); font-size: 22px; text-align: center; }
+
+.flow-row .dest {
+    font-size: 15px;
+    line-height: 1.7;
+    padding: 8px 12px;
+    border-left: 3px solid var(--rule-strong);
+}
+
+.flow-row.hl .pay { border-color: var(--red); background: var(--red-wash); color: var(--red); }
+.flow-row.hl .dest { border-left-color: var(--red); font-weight: 700; color: var(--ink); }
+.flow-row .dest small { display: block; font-weight: 400; color: var(--ink-muted); font-size: 13.5px; }
+
+@media (max-width: 560px) {
+    .flow-row { grid-template-columns: 1fr; }
+    .flow-row .arr { transform: rotate(90deg); }
+}
+
+/* ---- 書類の見本（共通） ---- */
+.mock {
+    background: #ffffff;
+    color: #1a1a1a;
+    border: 1px solid #8a8a8a;
+    border-radius: 6px;
+    padding: 18px 20px;
+    font-family: var(--serif);
+    font-size: 13.5px;
+    line-height: 1.6;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.mock-cap {
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 14.5px;
+    color: var(--navy);
+}
+
+.mock-cap.now { color: var(--ink-muted); }
+
+.pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+}
+
+@media (max-width: 680px) {
+    .pair { grid-template-columns: 1fr; }
+}
+
+.pair > div { display: flex; flex-direction: column; gap: 8px; }
+
+/* 葬儀の請求書 備考欄 */
+.remarks { border: 1px solid #1a1a1a; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.remarks .lbl { font-size: 12px; color: #555; }
+.remarks .line { display: flex; justify-content: space-between; }
+.remarks .line.ruled { border-bottom: 1px solid #1a1a1a; padding-bottom: 2px; margin-bottom: 2px; }
+.remarks .line.total { font-weight: 700; }
+.hand { color: #555; border: 1px dashed #999; padding: 0 6px; }
+.auto { color: #9a1f28; font-weight: 700; background: #f8eeef; padding: 0 6px; }
+
+/* 供花の領収書 */
+.rc-head { display: flex; justify-content: space-between; align-items: flex-end; }
+.rc-title { font-family: var(--sans); font-weight: 700; font-size: 18px; border-bottom: 2px solid #1a1a1a; padding: 0 6px; letter-spacing: 0.4em; }
+.rc-date { text-align: right; font-size: 12.5px; line-height: 1.5; }
+.rc-no { display: inline-block; margin-top: 2px; font-weight: 700; color: #9a1f28; background: #f8eeef; padding: 0 6px; }
+.rc-to { border-bottom: 1px solid #1a1a1a; font-size: 15px; display: flex; justify-content: space-between; width: 70%; }
+.rc-amount { border: 1px solid #1a1a1a; border-radius: 3px; padding: 4px 10px; width: 70%; display: flex; justify-content: space-between; font-weight: 700; }
+.rc-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.rc-table th, .rc-table td { border: 1px solid #1a1a1a; padding: 3px 6px; }
+.rc-table th { text-align: center; font-weight: 600; background: transparent; }
+.rc-table td.r { text-align: right; white-space: nowrap; }
+.rc-table td.no { color: #9a1f28; font-weight: 700; background: #f8eeef; white-space: nowrap; text-align: center; }
+
+/* ---- 確認事項 ---- */
+.q {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-left: 4px solid var(--navy);
+    padding: 22px 22px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.q-head { display: flex; align-items: baseline; gap: 12px; }
+
+.q-no {
+    font-family: var(--garamond);
+    font-size: 20px;
+    color: var(--red);
+    border: 1px solid var(--red);
+    background: var(--red-wash);
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    border-radius: 50%;
+}
+
+.q-title { font-family: var(--serif); font-size: 18.5px; font-weight: 600; line-height: 1.7; }
+.q-why { font-size: 15.5px; line-height: 1.95; }
+
+.options { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+
+.options li {
+    background: var(--sunk);
+    border: 1px solid var(--rule);
+    padding: 12px 16px 12px 56px;
+    position: relative;
+    font-size: 15.5px;
+    line-height: 1.85;
+}
+
+.options li .k {
+    position: absolute;
+    left: 14px;
+    top: 12px;
+    font-family: var(--garamond);
+    font-size: 17px;
+    color: var(--gold-soft);
+    border: 1px solid var(--gold);
+    background: var(--gold-wash);
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.options li b { font-family: var(--serif); }
+.options li .sub { display: block; font-size: 14px; color: var(--ink-muted); }
+.rec { font-size: 12.5px; font-weight: 700; color: var(--navy); background: var(--navy-wash); padding: 1px 8px; margin-left: 6px; }
+
+.closing {
+    background: var(--navy-wash);
+    border-top: 3px solid var(--navy);
+    padding: 26px 24px;
+    font-size: 16.5px;
+    line-height: 2.05;
+}
+
+.closing strong { font-family: var(--serif); color: var(--navy); }
+
+@media (max-width: 480px) {
+    body { font-size: 16px; padding-inline: 16px; }
+    .options li { padding-left: 16px; }
+    .options li .k { position: static; margin-bottom: 4px; }
+}
+
+@media print {
+    body { background: #ffffff; font-size: 12pt; }
+    .page { gap: 34px; padding-block: 0; }
+    section, .q, .flow, .pair { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+    <header class="cover">
+        <p class="eyebrow">Confirmation &middot; Flowers</p>
+        <h1>供花の「喪家預け」と<br>領収書No.のご確認</h1>
+        <div class="meta">
+            供花の確認項目へのご回答、ありがとうございました。<br>
+            <strong>「喪家預けを請求書に載せる」</strong>と<strong>「領収書No.を領収書に印字する」</strong>の2点は、作り方を決めるために、もう少しだけ教えていただきたいことがあります。<br>
+            最後の「ご確認いただきたいこと」に、それぞれお答えいただけますと助かります。
+        </div>
+    </header>
+
+    <section>
+        <div class="section-head">
+            <p class="eyebrow">Your Answers</p>
+            <h2>いただいたご回答と対応状況</h2>
+        </div>
+        <table class="answers">
+            <thead>
+                <tr><th scope="col">確認項目</th><th scope="col">ご回答</th><th scope="col">対応</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>「喪家預け」「きよらか」の扱い</td>
+                    <td>喪家預けだけを請求書に載せる</td>
+                    <td><span class="status todo">これから対応</span><br>下の 1・2 をご確認ください</td>
+                </tr>
+                <tr>
+                    <td>支払い方法は1つだけ選ぶ前提でよいか</td>
+                    <td>1つだけ</td>
+                    <td><span class="status done">対応済み</span><br>今の画面のままです</td>
+                </tr>
+                <tr>
+                    <td>領収書No.</td>
+                    <td>領収書にも印字する</td>
+                    <td><span class="status todo">これから対応</span><br>下の 3 をご確認ください</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section>
+        <div class="section-head">
+            <p class="eyebrow">Family Hold</p>
+            <h2>喪家預けの供花の載せ先</h2>
+        </div>
+        <p class="lede">
+            支払い方法ごとに、供花の代金がどの書類に載るかを整理すると、こうなります。喪家預けの供花は、<b>ご葬儀の請求書の「生花代」</b>に入れる形を考えています。
+        </p>
+
+        <div class="flow">
+            <div class="flow-row">
+                <span class="pay">振込</span>
+                <span class="arr">→</span>
+                <span class="dest">供花の請求書（請求先ごとに1枚）<small>今のまま変わりません</small></span>
+            </div>
+            <div class="flow-row hl">
+                <span class="pay">喪家預け</span>
+                <span class="arr">→</span>
+                <span class="dest">ご葬儀の請求書の「生花代」<small>今はどの請求書にも載っていません。ここを新しく作ります</small></span>
+            </div>
+            <div class="flow-row">
+                <span class="pay">式場支払い</span>
+                <span class="arr">→</span>
+                <span class="dest">請求書には載りません<small>今のまま変わりません</small></span>
+            </div>
+            <div class="flow-row">
+                <span class="pay">きよらか</span>
+                <span class="arr">→</span>
+                <span class="dest">請求書には載りません<small>今のまま変わりません</small></span>
+            </div>
+        </div>
+
+        <p class="lede">
+            ご葬儀の請求書の備考欄には、すでに「生花代」の行があります。今は担当者が金額を手で入れています。ここに、<b>喪家預けの供花の合計を自動で入れる</b>ようにします。
+        </p>
+
+        <div class="pair">
+            <div>
+                <span class="mock-cap now">今（ご葬儀の請求書の備考欄）</span>
+                <div class="mock">
+                    <div class="remarks">
+                        <div class="line"><span>葬儀代金</span><span>500,000円</span></div>
+                        <div class="line ruled"><span>生花代</span><span class="hand">手で入力</span></div>
+                        <div class="line total"><span>支払合計</span><span>（自動計算）</span></div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <span class="mock-cap">変更後</span>
+                <div class="mock">
+                    <div class="remarks">
+                        <div class="line"><span>葬儀代金</span><span>500,000円</span></div>
+                        <div class="line ruled"><span>生花代</span><span class="auto">36,300円</span></div>
+                        <div class="line total"><span>支払合計</span><span>536,300円</span></div>
+                    </div>
+                </div>
+                <span class="note">喪家預けの供花が 15,000円・18,000円（税抜）の2件なら、生花代は消費税を含めた 36,300円</span>
+            </div>
+        </div>
+        <p class="note">※金額は説明のための例です。供花の金額は税抜で登録しているため、生花代には消費税を足した金額を入れます（生花代は請求書の消費税の計算には含まれず、支払合計にだけ足されるためです）。</p>
+    </section>
+
+    <section>
+        <div class="section-head">
+            <p class="eyebrow">Receipt No.</p>
+            <h2>領収書No.を供花の領収書に出す</h2>
+        </div>
+        <p class="lede">
+            領収書No.は、供花の登録画面で<b>供花1件ごと</b>に入れています。一方で供花の領収書は、<b>同じ請求先の供花を1枚にまとめて</b>出しています。
+            そのため、1枚の領収書に番号の違う供花が並ぶことがあります。
+        </p>
+
+        <div class="pair">
+            <div>
+                <span class="mock-cap">案A　番号ごとに1枚、右上に番号を出す</span>
+                <div class="mock">
+                    <div class="rc-head">
+                        <span class="rc-title">領収証</span>
+                        <span class="rc-date">令和8年12月15日<br><span class="rc-no">No. 000123</span></span>
+                    </div>
+                    <div class="rc-to"><span>株式会社○○</span><span>様</span></div>
+                    <div class="rc-amount"><span>金額</span><span>¥16,500 −</span></div>
+                    <table class="rc-table">
+                        <thead><tr><th>品名</th><th>数量</th><th>金額</th></tr></thead>
+                        <tbody>
+                            <tr><td>○○家　供花代として</td><td class="r">1</td><td class="r">¥15,000</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <span class="note">番号の違う供花は、別の領収書になります。同じ請求先でも、番号が2つなら2枚です。</span>
+            </div>
+            <div>
+                <span class="mock-cap">案B　1枚にまとめたまま、明細の行ごとに番号を出す</span>
+                <div class="mock">
+                    <div class="rc-head">
+                        <span class="rc-title">領収証</span>
+                        <span class="rc-date">令和8年12月15日</span>
+                    </div>
+                    <div class="rc-to"><span>株式会社○○</span><span>様</span></div>
+                    <div class="rc-amount"><span>金額</span><span>¥36,300 −</span></div>
+                    <table class="rc-table">
+                        <thead><tr><th>品名</th><th>No.</th><th>数量</th><th>金額</th></tr></thead>
+                        <tbody>
+                            <tr><td>○○家　供花代として</td><td class="no">000123</td><td class="r">1</td><td class="r">¥15,000</td></tr>
+                            <tr><td>○○家　供花代として</td><td class="no">000124</td><td class="r">1</td><td class="r">¥18,000</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <span class="note">今と同じく請求先ごとに1枚。番号は明細の行に並びます。</span>
+            </div>
+        </div>
+        <p class="note">※宛名・金額・番号は説明のための例です。金額は税込です。</p>
+    </section>
+
+    <section>
+        <div class="section-head">
+            <p class="eyebrow">Questions</p>
+            <h2>ご確認いただきたいこと</h2>
+        </div>
+
+        <div class="q">
+            <div class="q-head">
+                <span class="q-no">1</span>
+                <span class="q-title">ご葬儀の請求書の「生花代」は、自動で入れたあと手で直せるようにしますか。</span>
+            </div>
+            <ul class="options">
+                <li><span class="k">A</span><b>自動で入れ、手でも直せる</b><span class="rec">おすすめ</span><span class="sub">喪家預けの合計が最初から入ります。喪家預け以外の生花の代金を足したいときなどは、手で直せます。</span></li>
+                <li><span class="k">B</span><b>自動だけにする（手では直せない）</b><span class="sub">供花の登録と必ず一致します。金額を変えたいときは、供花の登録のほうを直していただきます。</span></li>
+            </ul>
+            <p class="note">Aの場合、手で直したあとに供花の登録が変わっても、直した金額は上書きしません。生花代の欄に「供花の合計と違います」とお知らせを出すことを考えています。</p>
+        </div>
+
+        <div class="q">
+            <div class="q-head">
+                <span class="q-no">2</span>
+                <span class="q-title">喪家預けの供花も、領収済みにしたら供花の領収書を出しますか。</span>
+            </div>
+            <p class="q-why">
+                今は、支払い方法に関係なく<b>領収済みの供花はすべて供花の領収書に載ります</b>。
+                喪家預けの代金をご葬儀の請求書でまとめてお受け取りになる場合、供花の領収書と、ご葬儀の領収書の両方に同じ代金が出ることになります。
+            </p>
+            <ul class="options">
+                <li><span class="k">A</span><b>出さない</b><span class="sub">喪家預けの供花は、供花の領収書には載せません。ご葬儀の領収書だけになります。</span></li>
+                <li><span class="k">B</span><b>今どおり出す</b><span class="sub">領収済みにすれば、喪家預けでも供花の領収書に載ります。</span></li>
+            </ul>
+        </div>
+
+        <div class="q">
+            <div class="q-head">
+                <span class="q-no">3</span>
+                <span class="q-title">同じ請求先の供花で領収書No.が違うとき、領収書はどう出しますか。</span>
+            </div>
+            <p class="q-why">
+                上の「領収書No.を供花の領収書に出す」の見本をご覧ください。
+                お支払いのたびに手書きの領収書と同じ番号をお使いでしたら、<b>番号ごとに1枚</b>の案Aが手書きの領収書とそろいます。
+            </p>
+            <ul class="options">
+                <li><span class="k">A</span><b>番号ごとに1枚、右上に番号を出す</b><span class="sub">同じ請求先でも、番号の違う供花は別の領収書にします。番号が未入力の供花は、今どおり請求先ごとに1枚にまとめます。</span></li>
+                <li><span class="k">B</span><b>請求先ごとに1枚のまま、明細の行ごとに番号を出す</b><span class="sub">枚数は今と変わりません。1枚に番号がいくつも並ぶことがあります。</span></li>
+            </ul>
+        </div>
+    </section>
+
+    <section>
+        <div class="closing">
+            <strong>お願い</strong><br>
+            上の <strong>1〜3</strong> について、それぞれ A・B のどちらかをお知らせください。<br>
+            いただいた内容に沿って、喪家預けの請求書への反映と、領収書No.の印字を作ってまいります。
+        </div>
+    </section>
+
+</div>
+</body>
+</html>
