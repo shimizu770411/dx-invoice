@@ -1,4 +1,6 @@
 import apiClient from './api'
+import type { FlowerPaymentMethod } from './flowerFields'
+import type { FlowerFormData } from '@/app/(protected)/flowers/schemas/FlowerFormSchema'
 
 export interface FamilyNameSource {
     estimateDisplayName: string | null
@@ -17,61 +19,27 @@ export interface Flower {
     id: string
     customerId: string
     requesterName: string
-    labelName?: string
-    jointNames?: string
-    billToName: string
-    billToAddress: string
-    billToTel?: string
-    deliveryTo?: string
+    labelName?: string | null
+    // 2026-12 に名札へ統合。古いデータだけ値がある（表示は buildFlowerLabelText で名札とつなぐ）
+    jointNames?: string | null
+    // 振込以外では空のことがある
+    billToName?: string | null
+    billToAddress?: string | null
+    billToTel?: string | null
+    deliveryTo?: string | null
     amount: number
+    paymentMethod: FlowerPaymentMethod
     flowerBillingTargetId?: string | null
-    // 入金は供花1件ごと（請求先一覧の取得時に付く）
+    // 入金は供花1件ごと（一覧の取得時に付く）。領収№は最新の入金記録のもの
     isPaid?: boolean
     paidAt?: string | null
+    receiptNo?: string | null
 }
 
-export interface FlowerBillingTarget {
-    id: string
-    customerId: string
-    billToName: string
-    billToAddress: string
-    billToTel?: string
-    billToKey?: string
-    flowers: Flower[]
-}
-
-// 請求先一覧（供花込み）
-export async function getBillingTargets(customerId: string): Promise<FlowerBillingTarget[]> {
-    const response = await apiClient.get<FlowerBillingTarget[]>(`/flowers/customers/${customerId}/billing-targets`)
-    return response.data
-}
-
-// 請求先の新規登録
-export async function createBillingTarget(
-    customerId: string,
-    data: { billToName: string; billToAddress: string; billToTel?: string }
-): Promise<FlowerBillingTarget> {
-    const response = await apiClient.post(`/flowers/customers/${customerId}/billing-targets`, data)
-    return response.data
-}
-
-// 請求先の更新
-export async function updateBillingTarget(
-    id: string,
-    data: { billToName: string; billToAddress: string; billToTel?: string }
-): Promise<FlowerBillingTarget> {
-    const response = await apiClient.put(`/flowers/billing-targets/${id}`, data)
-    return response.data
-}
-
-// 請求先の削除
-export async function deleteBillingTarget(id: string): Promise<void> {
-    await apiClient.delete(`/flowers/billing-targets/${id}`)
-}
-
-/** @deprecated getBillingTargets を使用してください */
-export async function getFlowers(customerId: string): Promise<FlowerBillingTarget[]> {
-    return getBillingTargets(customerId)
+// 供花一覧（請求先でまとめない。登録順）
+export async function getFlowerList(customerId: string): Promise<Flower[]> {
+    const response = await apiClient.get<Flower[]>(`/flowers/customers/${customerId}/flowers`)
+    return response.data ?? []
 }
 
 export async function getFlower(id: string): Promise<Flower> {
@@ -79,12 +47,12 @@ export async function getFlower(id: string): Promise<Flower> {
     return response.data
 }
 
-export async function createFlower(customerId: string, data: any): Promise<Flower> {
+export async function createFlower(customerId: string, data: FlowerFormData): Promise<Flower> {
     const response = await apiClient.post(`/flowers/customers/${customerId}/flowers`, data)
     return response.data
 }
 
-export async function updateFlower(id: string, data: any): Promise<Flower> {
+export async function updateFlower(id: string, data: FlowerFormData): Promise<Flower> {
     const response = await apiClient.put(`/flowers/${id}`, data)
     return response.data
 }

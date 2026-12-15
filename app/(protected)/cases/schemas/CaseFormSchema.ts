@@ -66,6 +66,9 @@ export const caseFormSchema = z.object({
     // 喪主情報
     // 任意項目。未登録の案件は null で返るため、文字列 "null" にせず空文字として扱う
     chiefMournerName: z.string().nullish().transform((v) => v ?? ''),
+    // 喪主のフリガナ（姓・名）。見積書PDFの喪主名の上に出す
+    chiefMournerLastName: z.string().nullish().transform((v) => v ?? ''),
+    chiefMournerFirstName: z.string().nullish().transform((v) => v ?? ''),
     chiefMournerRelation: z.string().optional(),
     chiefMournerPostalCode: z.string().optional().default(''),
     chiefMournerCityId: z.string().optional(),

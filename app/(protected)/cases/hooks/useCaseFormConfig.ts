@@ -27,6 +27,8 @@ export function getFormDefaultValues(): CaseFormData {
         religion: undefined,
         estimateDisplayName: undefined,
         chiefMournerName: '',
+        chiefMournerLastName: '',
+        chiefMournerFirstName: '',
         chiefMournerRelation: undefined,
         chiefMournerCityId: undefined,
         chiefMournerTownId: undefined,

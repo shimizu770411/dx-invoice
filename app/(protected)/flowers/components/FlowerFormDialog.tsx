@@ -1,36 +1,42 @@
 'use client'
 
 import { useEffect } from 'react'
-import { useForm, FormProvider } from 'react-hook-form'
+import { useForm, FormProvider, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { createFlower, updateFlower, Flower, FlowerBillingTarget } from '@/lib/flowers'
+import { createFlower, updateFlower, Flower } from '@/lib/flowers'
+import { buildFlowerLabelText } from '@/lib/flowerFields'
 import { toast } from '@/hooks/use-toast'
+import { extractValidationErrorMessage, handleOperationError } from '@/lib/errorHandler'
 import { flowerFormSchema, FlowerFormData, DEFAULT_FORM_VALUES } from '../schemas/FlowerFormSchema'
-import { FlowerFormFields } from './FlowerFormFields'
+import { FlowerFormFields, BillToOption } from './FlowerFormFields'
 
 type Props = {
     open: boolean
     onOpenChange: (open: boolean) => void
     customerId: string
     flower?: Flower | null
-    billingTargets: FlowerBillingTarget[]
-    initialBillingTargetId?: string
+    /** 登録済みの請求先（宛名・住所・連絡先の入力補助） */
+    billToOptions: BillToOption[]
     onSuccess: () => void
 }
 
-export function FlowerFormDialog({
-    open,
-    onOpenChange,
-    customerId,
-    flower,
-    billingTargets,
-    initialBillingTargetId,
-    onSuccess,
-}: Props) {
+/** 編集で開いたときのフォームの値。仕様変更前のデータは依頼主・連名を名札欄にまとめて出す */
+function toFormValues(flower: Flower): FlowerFormData {
+    return {
+        flowerBillingTargetId: '',
+        labelName: buildFlowerLabelText(flower),
+        paymentMethod: flower.paymentMethod,
+        billToName: flower.billToName ?? '',
+        billToAddress: flower.billToAddress ?? '',
+        billToTel: flower.billToTel ?? '',
+        amount: flower.amount,
+        isPaid: flower.isPaid === true,
+        receiptNo: flower.receiptNo ?? '',
+    }
+}
+
+export function FlowerFormDialog({ open, onOpenChange, customerId, flower, billToOptions, onSuccess }: Props) {
     const isEdit = Boolean(flower)
-    // 請求先が確定している場合（追加ボタン経由）は請求先関連フィールドを非表示
-    // 編集モードでは表示し、付け替えも可能にする
-    const hideTargetFields = Boolean(initialBillingTargetId)
 
     const methods = useForm<FlowerFormData>({
         resolver: zodResolver(flowerFormSchema),
@@ -42,36 +48,15 @@ export function FlowerFormDialog({
         reset,
         formState: { isSubmitting },
     } = methods
+    const isPaidChecked = useWatch({ control, name: 'isPaid' })
+    // 入金済みの供花は、領収済みのチェックを外すまで名札・金額などを変えさせない（入金額・領収書と食い違うため）
+    const lockedByPayment = flower?.isPaid === true && isPaidChecked
 
     // ダイアログが開くたびにフォームをリセット
     useEffect(() => {
-        if (open) {
-            if (flower) {
-                reset({
-                    flowerBillingTargetId: flower.flowerBillingTargetId || '',
-                    requesterName: flower.requesterName,
-                    labelName: flower.labelName || '',
-                    jointNames: flower.jointNames || '',
-                    billToName: flower.billToName,
-                    billToAddress: flower.billToAddress,
-                    billToTel: flower.billToTel || '',
-                    deliveryTo: flower.deliveryTo || '',
-                    amount: flower.amount,
-                })
-            } else if (initialBillingTargetId) {
-                const target = billingTargets.find((t) => t.id === initialBillingTargetId)
-                reset({
-                    ...DEFAULT_FORM_VALUES,
-                    flowerBillingTargetId: initialBillingTargetId,
-                    billToName: target?.billToName || '',
-                    billToAddress: target?.billToAddress || '',
-                    billToTel: target?.billToTel || '',
-                })
-            } else {
-                reset(DEFAULT_FORM_VALUES)
-            }
-        }
-    }, [open, flower, initialBillingTargetId, billingTargets, reset])
+        if (!open) return
+        reset(flower ? toFormValues(flower) : DEFAULT_FORM_VALUES)
+    }, [open, flower, reset])
 
     const onSubmit = async (formValues: FlowerFormData) => {
         try {
@@ -85,8 +70,8 @@ export function FlowerFormDialog({
             onOpenChange(false)
             onSuccess()
         } catch (error) {
-            console.error('Failed to save flower:', error)
-            toast({ title: '保存に失敗しました', variant: 'destructive', duration: 3000 })
+            // 振込で請求先が空など、サーバーが理由を返した場合はそれを見せる
+            handleOperationError(error, extractValidationErrorMessage(error) ?? '保存に失敗しました')
         }
     }
 
@@ -136,9 +121,8 @@ export function FlowerFormDialog({
                         >
                             <FlowerFormFields
                                 control={control}
-                                billingTargets={billingTargets}
-                                hideTargetFields={hideTargetFields}
-                                readonlyTargetFields={isEdit}
+                                billToOptions={billToOptions}
+                                lockedByPayment={lockedByPayment}
                             />
                         </div>
 

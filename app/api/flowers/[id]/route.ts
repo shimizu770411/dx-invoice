@@ -3,7 +3,14 @@ import { prisma } from '@/lib/prisma'
 import { requireAuth } from '@/lib/auth-middleware'
 import { serializeBigInt } from '@/lib/prisma-utils'
 import { recordOperationLog } from '@/lib/operationLog'
-import { isFlowerPaid } from '@/lib/flowerPayment'
+import {
+    createFlowerCancelRecord,
+    createFlowerPaidRecord,
+    findLatestFlowerPayment,
+    isFlowerPaid,
+} from '@/lib/flowerPayment'
+import { parseFlowerSaveInput } from '@/lib/flowerFields'
+import { relinkFlowerBillingTarget } from '@/lib/flowerBillingTarget'
 import { OperationAction, OperationEntityType } from '@phoenix-jpn/db'
 
 export async function GET(request: NextRequest, props: { params: Promise<{ id: string }> }) {
@@ -49,65 +56,63 @@ export async function PUT(request: NextRequest, props: { params: Promise<{ id: s
             return authResult
         }
 
-        const { id } = params
-        const data = await request.json()
-
-        // 供花を取得
-        const flower = await prisma.flower.findUnique({
-            where: { id: BigInt(id) },
-            include: {
-                billingTargetItems: { take: 1 },
-            },
-        })
-
-        if (!flower) {
-            return NextResponse.json({ error: '供花が見つかりません' }, { status: 404 })
+        const flowerId = BigInt(params.id)
+        const parsed = parseFlowerSaveInput(await request.json())
+        if ('error' in parsed) {
+            return NextResponse.json({ error: parsed.error }, { status: 400 })
         }
-        // 入金済みの供花は金額や請求先を変えられない（入金額・領収書と食い違うため。先に入金取消が必要）
-        if (await isFlowerPaid(prisma, flower.id)) {
-            return NextResponse.json({ error: '入金済みの供花は編集できません。先に入金を取り消してください' }, { status: 400 })
-        }
+        const { input } = parsed
+        const userId = authResult.payload.sub
 
-        // 供花の更新と請求先の紐付け替えは必ずまとめて行う。紐付けは「削除してから作り直す」ため、
-        // 途中で失敗するとどの請求先にも属さない供花が残る
-        const updated = await prisma.$transaction(async (tx) => {
-            // 供花を更新
-            const saved = await tx.flower.update({
-                where: { id: BigInt(id) },
-                data: {
-                    requesterName: data.requesterName,
-                    labelName: data.labelName || null,
-                    jointNames: data.jointNames || null,
-                    billToName: data.billToName,
-                    billToAddress: data.billToAddress,
-                    billToTel: data.billToTel || null,
-                    deliveryTo: data.deliveryTo || null,
-                    amount: data.amount || 0,
-                },
-            })
+        // 入金状態の切り替え・供花の更新・請求先の付け直しは必ずまとめて行う。
+        // 途中で失敗すると、入金額と供花の金額が食い違ったり、どの請求先にも属さない供花が残る
+        const result = await prisma.$transaction(async (tx) => {
+            const flower = await tx.flower.findUnique({ where: { id: flowerId } })
+            if (!flower) return { error: '供花が見つかりません', status: 404 } as const
 
-            // 請求先が変更された場合、中間テーブルを更新
-            if (data.flowerBillingTargetId) {
-                const newTargetId = BigInt(data.flowerBillingTargetId)
-                const currentTargetId = flower.billingTargetItems[0]?.flowerBillingTargetId
+            const latest = await findLatestFlowerPayment(tx, flowerId)
+            const wasPaid = latest?.status === 'PAID'
 
-                if (!currentTargetId || currentTargetId !== newTargetId) {
-                    // 既存の紐付けを削除
-                    await tx.flowerBillingTargetItem.deleteMany({
-                        where: { flowerId: BigInt(id) },
-                    })
-                    // 新しい紐付けを作成
-                    await tx.flowerBillingTargetItem.create({
-                        data: {
-                            flowerBillingTargetId: newTargetId,
-                            flowerId: BigInt(id),
-                        },
-                    })
-                }
+            // 入金済みのまま: 領収№だけ変える。金額・請求先は入金額・領収書と食い違うので変えない
+            if (wasPaid && input.isPaid) {
+                await tx.payment.update({ where: { id: latest!.id }, data: { receiptNo: input.receiptNo } })
+                return { flower, targetId: undefined }
+            }
+            // 領収済みを外した: 先に入金を取り消してから項目を更新する
+            if (wasPaid) {
+                await createFlowerCancelRecord(tx, { latestPaid: latest!, userId })
             }
 
-            return saved
+            const saved = await tx.flower.update({
+                where: { id: flowerId },
+                data: {
+                    requesterName: input.requesterName,
+                    labelName: input.labelName,
+                    // 連名は名札に統合済み（読み込み時に名札欄へつないで出している）
+                    jointNames: null,
+                    billToName: input.billToName,
+                    billToAddress: input.billToAddress,
+                    billToTel: input.billToTel,
+                    amount: input.amount,
+                    paymentMethod: input.paymentMethod,
+                },
+            })
+            const targetId = await relinkFlowerBillingTarget(tx, {
+                customerId: saved.customerId,
+                flowerId,
+                billTo: input,
+            })
+            // 領収済みにした: 更新後の金額で入金記録を作る
+            if (input.isPaid) {
+                await createFlowerPaidRecord(tx, { flower: saved, userId, receiptNo: input.receiptNo })
+            }
+            return { flower: saved, targetId }
         })
+
+        if ('error' in result) {
+            return NextResponse.json({ error: result.error }, { status: result.status })
+        }
+        const updated = result.flower
 
         await recordOperationLog({
             userId: authResult.payload.sub,
@@ -122,7 +127,8 @@ export async function PUT(request: NextRequest, props: { params: Promise<{ id: s
                 ...updated,
                 id: updated.id.toString(),
                 customerId: updated.customerId.toString(),
-                flowerBillingTargetId: data.flowerBillingTargetId ?? null,
+                // 入金済みのまま（領収№だけ変更）の場合は紐付けを変えていないので返さない
+                ...(result.targetId !== undefined && { flowerBillingTargetId: result.targetId?.toString() ?? null }),
             })
         )
     } catch (error: any) {

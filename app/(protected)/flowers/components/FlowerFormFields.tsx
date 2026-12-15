@@ -1,149 +1,244 @@
 'use client'
 
 import { useEffect } from 'react'
-import { Control, useFormContext, useWatch } from 'react-hook-form'
+import { Control, Controller, useFormContext, useWatch } from 'react-hook-form'
 import { FlowerFormData } from '../schemas/FlowerFormSchema'
-import { FlowerBillingTarget } from '@/lib/flowers'
 import { FormInput } from '@/components/form/FormInput'
+import { FormTextarea } from '@/components/form/FormTextarea'
 import { FormCurrencyInput } from '@/components/form/FormCurrencyInput'
 import { FormSelect } from '@/components/form/FormSelect'
+import { FormCheckbox } from '@/components/form/FormCheckbox'
 import { FormInputWithPostalSearch } from '@/components/form/FormInputWithPostalSearch'
+import {
+    FLOWER_LABEL_MAX_LENGTH,
+    FLOWER_PAYMENT_METHODS,
+    FLOWER_PAYMENT_METHOD_LABELS,
+    firstLabelLine,
+    requiresBillTo,
+} from '@/lib/flowerFields'
+import { RECEIPT_NO_LENGTH } from '@/lib/receiptNo'
+
+/** 登録済みの請求先（宛名・住所・連絡先を埋めるための候補） */
+export type BillToOption = {
+    id: string
+    billToName: string
+    billToAddress: string
+    billToTel: string | null
+}
 
 type Props = {
     control: Control<FlowerFormData>
-    billingTargets: FlowerBillingTarget[]
-    hideTargetFields?: boolean
-    /** 請求先関連を参照のみ（編集不可）で表示するか */
-    readonlyTargetFields?: boolean
+    billToOptions: BillToOption[]
+    /** 入金済みの供花で領収済みのチェックが付いている間は、領収済み・領収№以外を変えさせない */
+    lockedByPayment: boolean
 }
 
-export function FlowerFormFields({
-    control,
-    billingTargets,
-    hideTargetFields = false,
-    readonlyTargetFields = false,
-}: Props) {
+// 名札の入力欄の行数（連名を含めて数行入る大きさ。仕様書の名札欄に合わせる）
+const LABEL_TEXTAREA_ROWS = 4
+
+export function FlowerFormFields({ control, billToOptions, lockedByPayment }: Props) {
     const { setValue } = useFormContext<FlowerFormData>()
     const selectedTargetId = useWatch({ control, name: 'flowerBillingTargetId' })
     const labelName = useWatch({ control, name: 'labelName' })
+    const paymentMethod = useWatch({ control, name: 'paymentMethod' })
+    const isPaid = useWatch({ control, name: 'isPaid' })
+    const billToRequired = requiresBillTo(paymentMethod)
 
-    const handleCopyLabelNameToBillToName = () => {
-        setValue('billToName', labelName, { shouldValidate: true, shouldDirty: true })
-    }
-
-    // 請求先選択変更時: 選択→自動補完、未選択に戻した→クリア
-    // hideTargetFields=true（追加ボタン経由）、readonlyTargetFields=true（編集）のときはフィールドを操作しない
+    // 登録済みの請求先を選んだら宛名・住所・連絡先を埋める。選択を外しても入力済みの値は消さない
+    // （開いたときの選択は常に空なので、開いただけで入力済みの値が書き換わることはない）
     useEffect(() => {
-        if (hideTargetFields || readonlyTargetFields) return
-        if (!selectedTargetId) {
-            setValue('billToName', '')
-            setValue('billToAddress', '')
-            setValue('billToTel', '')
-            return
-        }
-        const target = billingTargets.find((t) => t.id === selectedTargetId)
-        if (target) {
-            setValue('billToName', target.billToName)
-            setValue('billToAddress', target.billToAddress)
-            setValue('billToTel', target.billToTel || '')
-        }
-    }, [selectedTargetId, billingTargets, setValue, hideTargetFields, readonlyTargetFields])
+        const target = billToOptions.find((t) => t.id === selectedTargetId)
+        if (!target) return
+        setValue('billToName', target.billToName, { shouldValidate: true, shouldDirty: true })
+        setValue('billToAddress', target.billToAddress, { shouldValidate: true, shouldDirty: true })
+        setValue('billToTel', target.billToTel ?? '', { shouldDirty: true })
+    }, [selectedTargetId, billToOptions, setValue])
+
+    // 名札は連名を含む複数行なので、宛名には1行目だけを写す
+    const handleCopyLabelNameToBillToName = () => {
+        setValue('billToName', firstLabelLine(labelName), { shouldValidate: true, shouldDirty: true })
+    }
 
     return (
         <div>
-            <h3
-                className="font-mincho"
-                style={{
-                    fontSize: '14px',
-                    fontWeight: 600,
-                    color: 'var(--brand-navy)',
-                    letterSpacing: '0.2em',
-                    marginBottom: '10px',
-                }}
-            >
-                供花情報
-            </h3>
+            {lockedByPayment && (
+                <p
+                    className="font-mincho mb-3"
+                    style={{
+                        fontSize: '13px',
+                        color: 'var(--brand-red)',
+                        letterSpacing: '0.05em',
+                        padding: '8px 12px',
+                        border: '1px solid var(--brand-red)',
+                        backgroundColor: 'rgba(154, 31, 40, 0.05)',
+                    }}
+                >
+                    領収済みの供花です。名札・金額などを直すときは「領収済み」のチェックを外してください（保存すると入金が取り消されます）。
+                </p>
+            )}
             <div className="grid grid-cols-2 gap-x-4 gap-y-3">
-                <FormInput name="requesterName" control={control} label="依頼主" placeholder="例: 山田 太郎" required />
-                <FormInput name="labelName" control={control} label="名札" placeholder="例: 山田 太郎" />
                 <div className="col-span-2">
-                    <FormInput
-                        name="jointNames"
+                    <FormTextarea
+                        name="labelName"
                         control={control}
-                        label="連名"
-                        placeholder="例: 山田 花子、山田 次郎"
+                        label="名札"
+                        placeholder={'例: 株式会社○○\n代表取締役 山田 太郎（連名は改行して入力）'}
+                        rows={LABEL_TEXTAREA_ROWS}
+                        maxLength={FLOWER_LABEL_MAX_LENGTH}
+                        required
+                        disabled={lockedByPayment}
                     />
                 </div>
 
-                {/* 請求先選択 / 請求先情報: hideTargetFields=true のとき非表示、readonlyTargetFields=true のとき参照のみ */}
-                {!hideTargetFields && (
-                    <>
-                        <div className="col-span-2">
-                            <FormSelect
-                                name="flowerBillingTargetId"
-                                control={control}
-                                label="請求先"
-                                options={billingTargets.map((t) => ({
-                                    value: t.id,
-                                    label: `${t.billToName}　${t.billToAddress}`,
-                                }))}
-                                placeholder="登録済みの請求先を選択"
-                                disabled={readonlyTargetFields}
-                            />
-                        </div>
-                        <div className="col-span-2">
-                            <FormInput
-                                name="billToName"
-                                control={control}
-                                label="請求先名"
-                                placeholder="例: 山田 太郎"
-                                required
-                                disabled={readonlyTargetFields}
-                                suffix={
-                                    <button
-                                        type="button"
-                                        onClick={handleCopyLabelNameToBillToName}
-                                        disabled={readonlyTargetFields || !labelName?.trim()}
-                                        className="inline-flex items-center justify-center gap-1 whitespace-nowrap font-mincho bg-white text-[var(--brand-gold-soft)] transition-colors enabled:hover:bg-[var(--brand-gold)] enabled:hover:text-[var(--brand-navy-dark)] disabled:cursor-not-allowed disabled:opacity-40"
-                                        style={{
-                                            // 入力欄(text-xl + py-2 + border)と縦幅を揃える: 1.75rem(line-height) + 0.5rem*2(padding) + 1px*2(border)
-                                            height: '2.875rem',
-                                            padding: '0 14px',
-                                            fontSize: '12px',
-                                            letterSpacing: '0.1em',
-                                            border: '1px solid var(--brand-gold)',
-                                        }}
-                                    >
-                                        <span className="material-symbols-outlined" style={{ fontSize: '14px' }}>
-                                            content_copy
-                                        </span>
-                                        名札をコピー
-                                    </button>
-                                }
-                            />
-                        </div>
-                        <FormInput
-                            name="billToTel"
-                            control={control}
-                            label="請求先電話番号"
-                            placeholder="例: 090-1234-5678"
-                            disabled={readonlyTargetFields}
-                        />
-                        <div className="col-span-2">
-                            <FormInputWithPostalSearch
-                                name="billToAddress"
-                                control={control}
-                                label="請求先住所"
-                                placeholder="例: 沖縄県那覇市○○1-1-1（郵便番号から検索）"
-                                required
-                                disabled={readonlyTargetFields}
-                            />
-                        </div>
-                    </>
-                )}
+                <div className="col-span-2">
+                    <PaymentMethodSelector control={control} disabled={lockedByPayment} />
+                    {!billToRequired && (
+                        <p style={{ fontSize: '12px', color: 'var(--brand-text-muted)', marginTop: '4px' }}>
+                            振込以外は請求書を発行しないため、請求先の入力は任意です
+                        </p>
+                    )}
+                </div>
 
-                <FormCurrencyInput name="amount" control={control} label="金額" suffix="円" />
+                {billToOptions.length > 0 && (
+                    <div className="col-span-2">
+                        <FormSelect
+                            name="flowerBillingTargetId"
+                            control={control}
+                            label="登録済みの請求先から入力"
+                            options={billToOptions.map((t) => ({
+                                value: t.id,
+                                label: `${t.billToName}　${t.billToAddress}`,
+                            }))}
+                            placeholder="選択すると宛名・住所・連絡先を入力します"
+                            disabled={lockedByPayment}
+                        />
+                    </div>
+                )}
+                <div className="col-span-2">
+                    <FormInputWithPostalSearch
+                        name="billToAddress"
+                        control={control}
+                        label="請求先住所"
+                        placeholder="例: 沖縄県那覇市○○1-1-1（郵便番号から検索）"
+                        required={billToRequired}
+                        disabled={lockedByPayment}
+                    />
+                </div>
+                {/* 会社名など長い宛名が切れないよう、宛名は1行まるごとの幅にする（「名札をコピー」ボタンが横に並ぶため） */}
+                <div className="col-span-2">
+                    <FormInput
+                        name="billToName"
+                        control={control}
+                        label="請求先宛名"
+                        placeholder="例: 山田 太郎"
+                        required={billToRequired}
+                        disabled={lockedByPayment}
+                        suffix={
+                            <button
+                                type="button"
+                                onClick={handleCopyLabelNameToBillToName}
+                                disabled={lockedByPayment || !labelName?.trim()}
+                                className="inline-flex items-center justify-center gap-1 whitespace-nowrap font-mincho bg-white text-[var(--brand-gold-soft)] transition-colors enabled:hover:bg-[var(--brand-gold)] enabled:hover:text-[var(--brand-navy-dark)] disabled:cursor-not-allowed disabled:opacity-40"
+                                style={{
+                                    // 入力欄(text-xl + py-2 + border)と縦幅を揃える: 1.75rem(line-height) + 0.5rem*2(padding) + 1px*2(border)
+                                    height: '2.875rem',
+                                    padding: '0 14px',
+                                    fontSize: '12px',
+                                    letterSpacing: '0.1em',
+                                    border: '1px solid var(--brand-gold)',
+                                }}
+                            >
+                                <span className="material-symbols-outlined" style={{ fontSize: '14px' }}>
+                                    content_copy
+                                </span>
+                                名札をコピー
+                            </button>
+                        }
+                    />
+                </div>
+                <FormInput
+                    name="billToTel"
+                    control={control}
+                    label="連絡先"
+                    placeholder="例: 090-1234-5678"
+                    disabled={lockedByPayment}
+                />
+                <div />
+
+                <FormCurrencyInput
+                    name="amount"
+                    control={control}
+                    label="金額（税抜き）"
+                    suffix="円"
+                    disabled={lockedByPayment}
+                />
+                <div />
+
+                <div className="flex items-end pb-2">
+                    <FormCheckbox name="isPaid" control={control} label="領収済み" />
+                </div>
+                <FormInput
+                    name="receiptNo"
+                    control={control}
+                    label="領収№"
+                    placeholder={`例: 625310（${RECEIPT_NO_LENGTH}桁・空欄可）`}
+                    maxLength={RECEIPT_NO_LENGTH}
+                    disabled={!isPaid}
+                />
             </div>
         </div>
+    )
+}
+
+/**
+ * 支払い方法の選択。1つだけ選ぶ。タブレットで押しやすいよう、一覧の絞り込みボタンと同じ見た目のボタンにする
+ */
+function PaymentMethodSelector({ control, disabled }: { control: Control<FlowerFormData>; disabled: boolean }) {
+    return (
+        <Controller
+            name="paymentMethod"
+            control={control}
+            render={({ field, fieldState }) => (
+                <div>
+                    <label className="brand-label">
+                        支払い方法
+                        <span className="brand-label-required">*</span>
+                    </label>
+                    <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="支払い方法">
+                        {FLOWER_PAYMENT_METHODS.map((method) => {
+                            const active = field.value === method
+                            return (
+                                <button
+                                    key={method}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={active}
+                                    disabled={disabled}
+                                    onClick={() => field.onChange(method)}
+                                    className="px-5 py-2 transition-colors font-mincho disabled:cursor-not-allowed disabled:opacity-50"
+                                    style={{
+                                        fontSize: '15px',
+                                        letterSpacing: '0.15em',
+                                        fontWeight: 500,
+                                        border: active
+                                            ? '1px solid var(--brand-navy)'
+                                            : '1px solid var(--brand-navy-light)',
+                                        backgroundColor: active ? 'var(--brand-navy)' : '#ffffff',
+                                        color: active ? '#ffffff' : 'var(--brand-navy)',
+                                    }}
+                                >
+                                    {FLOWER_PAYMENT_METHOD_LABELS[method]}
+                                </button>
+                            )
+                        })}
+                    </div>
+                    {fieldState.error && (
+                        <div style={{ color: '#dc3545', fontSize: '1.25rem', marginTop: '0.25rem' }}>
+                            {fieldState.error.message}
+                        </div>
+                    )}
+                </div>
+            )}
+        />
     )
 }

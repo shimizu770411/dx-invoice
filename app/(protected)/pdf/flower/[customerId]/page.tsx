@@ -2,8 +2,8 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter, useParams } from 'next/navigation'
-import { getBillingTargets, FlowerBillingTarget, getFamilyName } from '@/lib/flowers'
-import { calcFlowerTargetTotal, selectPaidFlowersForReceipt } from '@/lib/flowerTotals'
+import { getFlowerList, Flower, getFamilyName } from '@/lib/flowers'
+import { calcFlowerTargetTotal, groupFlowersForReceipt, type FlowerDocumentGroup } from '@/lib/flowerTotals'
 import { getCompanyProfile, CompanyProfile } from '@/lib/company'
 import { getCustomer } from '@/lib/customers'
 import { CreateButton } from '@/components/button/CreateButton'
@@ -26,7 +26,7 @@ export default function FlowerPdfPage() {
     const params = useParams()
     const customerId = params.customerId as string
     const [loading, setLoading] = useState(true)
-    const [targets, setTargets] = useState<FlowerBillingTarget[]>([])
+    const [targets, setTargets] = useState<FlowerDocumentGroup<Flower>[]>([])
     const [company, setCompany] = useState<CompanyProfile | null>(null)
     const [customer, setCustomer] = useState<CustomerInfo | null>(null)
     const [pdfUrl, setPdfUrl] = useState<string | null>(null)
@@ -41,12 +41,12 @@ export default function FlowerPdfPage() {
     const loadData = async () => {
         try {
             const [flowersData, companyData, customerData] = await Promise.all([
-                getBillingTargets(customerId),
+                getFlowerList(customerId),
                 getCompanyProfile(),
                 getCustomer(customerId),
             ])
-            // 領収書は入金済みの供花だけ。請求先ごとに入金済みの供花で明細と金額を作り、入金済みが無い請求先は出さない
-            setTargets(selectPaidFlowersForReceipt(flowersData))
+            // 領収書は入金済みの供花だけ（支払い方法は問わない）。請求先ごとに1枚、請求先の無い供花は1件で1枚
+            setTargets(groupFlowersForReceipt(flowersData))
             setCompany(companyData)
             setCustomer(customerData)
         } catch (error) {

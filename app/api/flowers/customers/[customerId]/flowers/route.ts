@@ -4,14 +4,12 @@ import { requireAuth } from '@/lib/auth-middleware'
 import { serializeBigInt } from '@/lib/prisma-utils'
 import { recordOperationLog } from '@/lib/operationLog'
 import { OperationAction, OperationEntityType } from '@phoenix-jpn/db'
-import * as crypto from 'crypto'
+import { parseFlowerSaveInput } from '@/lib/flowerFields'
+import { relinkFlowerBillingTarget } from '@/lib/flowerBillingTarget'
+import { createFlowerPaidRecord, LATEST_FLOWER_PAYMENT_INCLUDE, toFlowerPaymentState } from '@/lib/flowerPayment'
 
-function generateBillToKey(name: string, address: string, tel?: string): string {
-    const data = `${name}|${address}|${tel || ''}`
-    return crypto.createHash('sha256').update(data).digest('hex')
-}
-
-// 供花一覧（フラット）
+// 供花一覧（請求先でまとめない1つの一覧）。供花一覧画面と、供花の請求書・領収書PDFが使う。
+// 並びは登録順（請求書・領収書の請求先の並びもこの順で決まる）
 export async function GET(request: NextRequest, props: { params: Promise<{ customerId: string }> }) {
     const params = await props.params
     try {
@@ -23,26 +21,18 @@ export async function GET(request: NextRequest, props: { params: Promise<{ custo
         const flowers = await prisma.flower.findMany({
             where: { customerId: BigInt(customerId) },
             include: {
-                billingTargetItems: {
-                    include: { flowerBillingTarget: true },
-                    take: 1,
-                },
+                billingTargetItems: { take: 1 },
+                ...LATEST_FLOWER_PAYMENT_INCLUDE,
             },
-            orderBy: { createdAt: 'desc' },
+            orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         })
 
-        const result = flowers.map((f) => ({
+        const result = flowers.map(({ billingTargetItems, payments, ...f }) => ({
+            ...f,
             id: f.id.toString(),
             customerId: f.customerId.toString(),
-            requesterName: f.requesterName,
-            labelName: f.labelName,
-            jointNames: f.jointNames,
-            billToName: f.billToName,
-            billToAddress: f.billToAddress,
-            billToTel: f.billToTel,
-            deliveryTo: f.deliveryTo,
-            amount: f.amount,
-            flowerBillingTargetId: f.billingTargetItems[0]?.flowerBillingTarget.id.toString() ?? null,
+            flowerBillingTargetId: billingTargetItems[0]?.flowerBillingTargetId.toString() ?? null,
+            ...toFlowerPaymentState(payments),
         }))
 
         return NextResponse.json(serializeBigInt(result))
@@ -52,87 +42,51 @@ export async function GET(request: NextRequest, props: { params: Promise<{ custo
     }
 }
 
-// 供花の新規登録（請求先IDが必須）
+// 供花の新規登録。宛名と住所があれば請求先に紐付け、領収済みなら入金記録も作る
 export async function POST(request: NextRequest, props: { params: Promise<{ customerId: string }> }) {
     const params = await props.params
     try {
         const authResult = await requireAuth(request)
         if (authResult instanceof NextResponse) return authResult
 
-        const { customerId } = params
-        const data = await request.json()
+        const customerId = BigInt(params.customerId)
+        const parsed = parseFlowerSaveInput(await request.json())
+        if ('error' in parsed) {
+            return NextResponse.json({ error: parsed.error }, { status: 400 })
+        }
+        const { input } = parsed
 
-        // 請求先の作成・供花の作成・両者の紐付けは必ずまとめて行う。
-        // 紐付けだけ失敗すると、どの請求先にも属さない供花が残る
+        // 供花の作成・請求先の紐付け・入金記録は必ずまとめて行う。
+        // 途中で失敗すると、請求書から漏れる供花や、領収済みにならない供花が残る
         const result = await prisma.$transaction(async (tx) => {
-            let target
-
-            if (data.flowerBillingTargetId) {
-                // 請求先が選択された場合: 同一 customer に属するか確認
-                target = await tx.flowerBillingTarget.findFirst({
-                    where: {
-                        id: BigInt(data.flowerBillingTargetId),
-                        customerId: BigInt(customerId),
-                    },
-                })
-                if (!target) {
-                    // 書き込み前なのでこの時点で抜けても影響はない。呼び出し元で 404 を返す
-                    return null
-                }
-            } else {
-                // 請求先未選択時: 入力情報から自動作成（同一キーがあれば upsert）
-                const billToKey = generateBillToKey(data.billToName, data.billToAddress, data.billToTel)
-                target = await tx.flowerBillingTarget.upsert({
-                    where: {
-                        customerId_billToKey: {
-                            customerId: BigInt(customerId),
-                            billToKey,
-                        },
-                    },
-                    update: {
-                        billToName: data.billToName,
-                        billToAddress: data.billToAddress,
-                        billToTel: data.billToTel ?? null,
-                    },
-                    create: {
-                        customerId: BigInt(customerId),
-                        billToName: data.billToName,
-                        billToAddress: data.billToAddress,
-                        billToTel: data.billToTel ?? null,
-                        billToKey,
-                    },
-                })
-            }
-
-            // 供花を作成
             const created = await tx.flower.create({
                 data: {
-                    customerId: BigInt(customerId),
-                    requesterName: data.requesterName,
-                    labelName: data.labelName || null,
-                    jointNames: data.jointNames || null,
-                    billToName: data.billToName ?? target.billToName,
-                    billToAddress: data.billToAddress ?? target.billToAddress,
-                    billToTel: data.billToTel ?? target.billToTel,
-                    deliveryTo: data.deliveryTo || null,
-                    amount: data.amount || 0,
+                    customerId,
+                    requesterName: input.requesterName,
+                    labelName: input.labelName,
+                    jointNames: null,
+                    billToName: input.billToName,
+                    billToAddress: input.billToAddress,
+                    billToTel: input.billToTel,
+                    amount: input.amount,
+                    paymentMethod: input.paymentMethod,
                 },
             })
-
-            // 中間テーブルに紐付け
-            await tx.flowerBillingTargetItem.create({
-                data: {
-                    flowerBillingTargetId: target.id,
-                    flowerId: created.id,
-                },
+            const targetId = await relinkFlowerBillingTarget(tx, {
+                customerId,
+                flowerId: created.id,
+                billTo: input,
             })
-
-            return { flower: created, target }
+            if (input.isPaid) {
+                await createFlowerPaidRecord(tx, {
+                    flower: created,
+                    userId: authResult.payload.sub,
+                    receiptNo: input.receiptNo,
+                })
+            }
+            return { flower: created, targetId }
         })
-        if (!result) {
-            return NextResponse.json({ error: '請求先が見つかりません' }, { status: 404 })
-        }
-        const { flower, target } = result
+        const { flower, targetId } = result
 
         await recordOperationLog({
             userId: authResult.payload.sub,
@@ -146,7 +100,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ cust
                 ...flower,
                 id: flower.id.toString(),
                 customerId: flower.customerId.toString(),
-                flowerBillingTargetId: target.id.toString(),
+                flowerBillingTargetId: targetId?.toString() ?? null,
             })
         )
     } catch (error: any) {

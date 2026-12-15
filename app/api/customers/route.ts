@@ -326,6 +326,8 @@ export async function POST(request: NextRequest) {
             diedAtTimeUnspecified: Boolean(data.diedAtTimeUnspecified),
             storeId: data.storeId ? BigInt(data.storeId) : null,
             chiefMournerName: toNullIfEmpty(data.chiefMournerName),
+            chiefMournerLastName: toNullIfEmpty(data.chiefMournerLastName),
+            chiefMournerFirstName: toNullIfEmpty(data.chiefMournerFirstName),
             chiefMournerRelation: toNullIfEmpty(data.chiefMournerRelation),
             chiefMournerCityId: data.chiefMournerCityId ? BigInt(data.chiefMournerCityId) : null,
             chiefMournerTownId: data.chiefMournerTownId ? BigInt(data.chiefMournerTownId) : null,
