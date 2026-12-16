@@ -3,6 +3,8 @@ import { UseFormReset } from 'react-hook-form'
 import { useRouter } from 'next/navigation'
 import { getInvoice, updateInvoice } from '@/lib/invoices'
 import { getCustomer } from '@/lib/customers'
+import { getFlowerList } from '@/lib/flowers'
+import { calcFamilyHoldFlowerFee } from '@/lib/flowerTotals'
 import { getProducts } from '@/lib/products'
 import { withProductsMissingFromMaster } from '@/lib/documentMissingProducts'
 import { getProductPlanSettings, applyPlanOverrides, BASE_PLAN_ID } from '@/lib/plans'
@@ -31,6 +33,8 @@ export function useInvoiceEdit(invoiceId: string, reset: UseFormReset<InvoiceFor
     const [invoice, setInvoice] = useState<any>(null)
     const [items, setItems] = useState<InvoiceItem[]>([])
     const [freeItems, setFreeItems] = useState<InvoiceFreeItem[]>([])
+    // 喪家預けの供花の合計（税込）。生花代が未入力ならこの金額を自動で使う。喪家預けが無ければ null
+    const [autoFlowerFee, setAutoFlowerFee] = useState<number | null>(null)
 
     const loadData = useCallback(async () => {
         try {
@@ -38,9 +42,14 @@ export function useInvoiceEdit(invoiceId: string, reset: UseFormReset<InvoiceFor
             setInvoice(invoiceData)
             const existingItems: InvoiceItem[] = invoiceData.items || []
 
-            // 顧客情報を先に取得して担当店舗を確定
-            const customerData = await getCustomer(invoiceData.customerId)
+            // 顧客情報を先に取得して担当店舗を確定。
+            // あわせて供花を取得し、生花代が未入力のときに使う喪家預けの供花の合計（税込）を求める
+            const [customerData, flowers] = await Promise.all([
+                getCustomer(invoiceData.customerId),
+                getFlowerList(String(invoiceData.customerId)),
+            ])
             setCustomer(customerData)
+            setAutoFlowerFee(calcFamilyHoldFlowerFee(flowers))
 
             // 顧客の担当店舗でvariantを絞り込み（該当店舗 + 全店舗共通）
             const storeId = customerData?.storeId ? String(customerData.storeId) : null
@@ -158,7 +167,19 @@ export function useInvoiceEdit(invoiceId: string, reset: UseFormReset<InvoiceFor
         }
     }
 
-    return { loading, customer, setCustomer, invoice, setInvoice, items, setItems, freeItems, setFreeItems, onSubmit }
+    return {
+        loading,
+        customer,
+        setCustomer,
+        invoice,
+        setInvoice,
+        items,
+        setItems,
+        freeItems,
+        setFreeItems,
+        autoFlowerFee,
+        onSubmit,
+    }
 }
 
 // -------------------------------------------------------

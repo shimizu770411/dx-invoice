@@ -45,7 +45,7 @@ export default function FlowerPdfPage() {
                 getCompanyProfile(),
                 getCustomer(customerId),
             ])
-            // 領収書は入金済みの供花だけ（支払い方法は問わない）。請求先ごとに1枚、請求先の無い供花は1件で1枚
+            // 領収書は入金済みの供花だけ（支払い方法は問わない）。請求先ごと・領収書No.ごとに1枚、請求先の無い供花は1件で1枚
             setTargets(groupFlowersForReceipt(flowersData))
             setCompany(companyData)
             setCustomer(customerData)
@@ -348,8 +348,15 @@ export default function FlowerPdfPage() {
                                         </div>
                                     </div>
                                 </div>
-                                <div className="mt-1 flex justify-start gap-0">
-                                    上記金額正にお引き渡しいたしました。
+                                {/* 文言と領収書No.（右下。客先指示 2026-12-17）。番号の書式は葬儀の領収書（PdfReceiptLayout）と同じ */}
+                                <div className="mt-1 flex items-end justify-between gap-2">
+                                    <span>上記金額正に領収致しました。</span>
+                                    {target.receiptNo && (
+                                        <div className="flex min-w-[9rem] items-end justify-center gap-2 border-b border-black pb-0.5">
+                                            <span>No.</span>
+                                            <span className="tracking-[0.15em]">{target.receiptNo}</span>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         </div>
