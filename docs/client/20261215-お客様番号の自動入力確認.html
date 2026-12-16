@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>請求書のお客様番号を受付No.から自動で作る件のご確認</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@500;600;700&display=swap">
+
+<style>
+:root {
+    --ground: #faf9f5;
+    --surface: #ffffff;
+    --sunk: #f3f1ea;
+    --ink: #1a1a1a;
+    --ink-muted: #6b6b6b;
+    --navy: #020e70;
+    --navy-wash: #eef0fb;
+    --gold: #c4ae6a;
+    --gold-soft: #8a7e5c;
+    --gold-wash: #f6f1e2;
+    --red: #9a1f28;
+    --red-wash: #f8eeef;
+    --rule: #e5e1d4;
+    --rule-strong: #d4cfc0;
+    --faded: #b9b5a8;
+
+    --serif: "Noto Serif JP", "Yu Mincho", "游明朝", serif;
+    --sans: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+    --garamond: "EB Garamond", "Noto Serif JP", serif;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --ground: #0b0d1a;
+        --surface: #141830;
+        --sunk: #0f1225;
+        --ink: #ece9e1;
+        --ink-muted: #a3a096;
+        --navy: #9aa4ff;
+        --navy-wash: #1b2047;
+        --gold: #dcc98d;
+        --gold-soft: #bcab7c;
+        --gold-wash: #26220f;
+        --red: #e58690;
+        --red-wash: #2d1519;
+        --rule: #2b2f4d;
+        --rule-strong: #3a3f63;
+        --faded: #555a7a;
+    }
+}
+
+* { box-sizing: border-box; }
+
+body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 17px;
+    line-height: 1.9;
+    padding-inline: 20px;
+    padding-block: 0;
+    -webkit-font-smoothing: antialiased;
+}
+
+.page {
+    max-width: 880px;
+    margin-inline: auto;
+    padding-block: 48px 72px;
+    display: flex;
+    flex-direction: column;
+    gap: 56px;
+}
+
+.eyebrow {
+    font-family: var(--garamond);
+    font-size: 12px;
+    letter-spacing: 0.3em;
+    color: var(--gold-soft);
+    text-transform: uppercase;
+    margin: 0;
+}
+
+h1 {
+    font-family: var(--serif);
+    font-size: clamp(27px, 5.6vw, 38px);
+    font-weight: 600;
+    line-height: 1.45;
+    letter-spacing: 0.06em;
+    color: var(--navy);
+    margin: 14px 0 0;
+    text-wrap: balance;
+}
+
+h2 {
+    font-family: var(--serif);
+    font-size: clamp(21px, 4.2vw, 26px);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--navy);
+    margin: 0;
+    text-wrap: balance;
+}
+
+p { margin: 0; }
+
+section { display: flex; flex-direction: column; gap: 22px; }
+
+.section-head {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid var(--rule);
+}
+
+.lede { font-size: 17px; color: var(--ink-muted); line-height: 2; }
+.note { font-size: 14.5px; color: var(--ink-muted); line-height: 1.85; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* ---- 表紙 ---- */
+.cover { border-top: 5px solid var(--navy); padding-top: 30px; gap: 0; }
+
+.cover .meta {
+    margin-top: 26px;
+    padding: 20px 22px;
+    background: var(--sunk);
+    border-left: 4px solid var(--gold);
+    font-size: 16px;
+    line-height: 2;
+}
+
+.cover .meta strong { font-family: var(--serif); color: var(--navy); font-weight: 600; }
+
+/* ---- 番号の分解図 ---- */
+.decode {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    padding: 30px 20px 26px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+}
+
+.decode-label {
+    font-size: 14px;
+    color: var(--ink-muted);
+    letter-spacing: 0.1em;
+}
+
+.digits {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.seg {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.seg .box {
+    font-family: var(--serif);
+    font-size: clamp(28px, 7vw, 44px);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.08em;
+    padding: 4px 14px;
+    border: 2px solid var(--rule-strong);
+    background: var(--sunk);
+    line-height: 1.3;
+}
+
+.seg .cap { font-size: 13.5px; color: var(--ink-muted); line-height: 1.5; text-align: center; }
+
+.seg.drop .box { color: var(--faded); border-style: dashed; background: transparent; }
+.seg.drop .box s { text-decoration-thickness: 2px; }
+.seg.month .box { color: var(--navy); border-color: var(--navy); background: var(--navy-wash); }
+.seg.seq .box { color: var(--red); border-color: var(--red); background: var(--red-wash); }
+.seg .box .dim { color: var(--faded); }
+
+.arrow-down {
+    font-size: 26px;
+    color: var(--gold);
+    line-height: 1;
+}
+
+.result {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.result .big {
+    font-family: var(--serif);
+    font-size: clamp(40px, 10vw, 60px);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.1em;
+    line-height: 1.2;
+}
+
+.result .big .m { color: var(--navy); }
+.result .big .s { color: var(--red); }
+
+.result .tag {
+    font-size: 14px;
+    color: var(--ink-muted);
+}
+
+/* ---- 書類の見本 ---- */
+.mock {
+    background: var(--surface);
+    border: 1px solid var(--rule-strong);
+    padding: 22px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    font-size: 14.5px;
+}
+
+.mock-title {
+    font-family: var(--serif);
+    font-weight: 600;
+    color: var(--ink-muted);
+    font-size: 13px;
+    letter-spacing: 0.15em;
+}
+
+.mock .bank {
+    display: flex;
+    border: 1px solid var(--ink);
+    font-size: 13.5px;
+}
+
+.mock .bank span { padding: 6px 10px; }
+.mock .bank .k { background: #f0efe9; color: #1a1a1a; font-weight: 700; border-right: 1px solid var(--ink); }
+.mock .bank .v { flex: 1; }
+
+.mock .ask-box {
+    border: 1.5px solid #a3311f;
+    border-radius: 3px;
+    color: #a3311f;
+    padding: 8px 12px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 2px;
+}
+
+.mock .circle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.8em;
+    height: 1.8em;
+    padding: 0 0.4em;
+    border: 1.5px solid #a3311f;
+    border-radius: 999px;
+    margin: 0 0.2em;
+    font-variant-numeric: tabular-nums;
+}
+
+.before-after {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 16px;
+    align-items: center;
+}
+
+.ba-col { display: flex; flex-direction: column; gap: 8px; }
+
+.ba-col .ba-head {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--navy);
+}
+
+.ba-col.now .ba-head { color: var(--ink-muted); }
+
+.ba-arrow {
+    font-family: var(--serif);
+    font-size: 28px;
+    color: var(--gold);
+}
+
+@media (max-width: 640px) {
+    .before-after { grid-template-columns: 1fr; }
+    .ba-arrow { transform: rotate(90deg); justify-self: center; }
+}
+
+/* ---- 現状 ---- */
+.current {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--gold);
+    padding: 22px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.current .row { font-size: 16px; line-height: 1.95; padding-left: 22px; position: relative; }
+
+.current .row::before {
+    content: "・";
+    position: absolute;
+    left: 0;
+    color: var(--gold);
+    font-weight: 700;
+}
+
+.current b { color: var(--navy); font-weight: 700; }
+
+/* ---- 確認事項 ---- */
+.q {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-left: 4px solid var(--navy);
+    padding: 22px 22px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.q-head { display: flex; align-items: baseline; gap: 12px; }
+
+.q-no {
+    font-family: var(--garamond);
+    font-size: 20px;
+    color: var(--red);
+    border: 1px solid var(--red);
+    background: var(--red-wash);
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    border-radius: 50%;
+}
+
+.q-title {
+    font-family: var(--serif);
+    font-size: 18.5px;
+    font-weight: 600;
+    line-height: 1.7;
+}
+
+.q-why { font-size: 15.5px; line-height: 1.95; }
+
+.table-wrap { overflow-x: auto; }
+
+table { width: 100%; border-collapse: collapse; font-size: 15.5px; min-width: 460px; }
+
+th, td { border: 1px solid var(--rule); padding: 10px 14px; text-align: left; line-height: 1.7; }
+
+thead th {
+    background: var(--navy-wash);
+    font-family: var(--serif);
+    font-weight: 600;
+    color: var(--navy);
+}
+
+tbody th { background: var(--sunk); font-weight: 500; white-space: nowrap; }
+
+td { background: var(--surface); }
+
+td.code {
+    font-family: var(--serif);
+    font-size: 19px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+}
+
+td.bad { color: var(--red); }
+.flag { font-size: 13px; font-weight: 700; color: var(--red); background: var(--red-wash); padding: 1px 8px; margin-left: 8px; letter-spacing: 0; font-family: var(--sans); }
+
+.options { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+
+.options li {
+    background: var(--sunk);
+    border: 1px solid var(--rule);
+    padding: 12px 16px 12px 56px;
+    position: relative;
+    font-size: 15.5px;
+    line-height: 1.85;
+}
+
+.options li .k {
+    position: absolute;
+    left: 14px;
+    top: 12px;
+    font-family: var(--garamond);
+    font-size: 17px;
+    color: var(--gold-soft);
+    border: 1px solid var(--gold);
+    background: var(--gold-wash);
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.options li b { font-family: var(--serif); }
+.options li .sub { display: block; font-size: 14px; color: var(--ink-muted); }
+
+/* ---- 締め ---- */
+.closing {
+    background: var(--navy-wash);
+    border-top: 3px solid var(--navy);
+    padding: 26px 24px;
+    font-size: 16.5px;
+    line-height: 2.05;
+}
+
+.closing strong { font-family: var(--serif); color: var(--navy); }
+
+@media (max-width: 480px) {
+    body { font-size: 16px; padding-inline: 16px; }
+    .options li { padding-left: 16px; }
+    .options li .k { position: static; margin-bottom: 4px; }
+}
+
+@media print {
+    body { background: #ffffff; font-size: 12pt; }
+    .page { gap: 34px; padding-block: 0; }
+    section, .q, .decode, .mock { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+    <header class="cover">
+        <p class="eyebrow">Confirmation &middot; Customer Number</p>
+        <h1>請求書のお客様番号を<br>受付No.から自動で作る件のご確認</h1>
+        <div class="meta">
+            「受付No. <strong>202612013</strong> なら、お客様番号は <strong>1213</strong> の4桁に」というご要望をいただきました。<br>
+            対応にあたり、<strong>番号の作り方</strong>と<strong>載せる書類</strong>について、何点か決めていただきたいことがあります。<br>
+            最後の「ご確認いただきたいこと」に、それぞれお答えいただけますと助かります。
+        </div>
+    </header>
+
+    <section>
+        <div class="section-head">
+            <p class="eyebrow">How It Works</p>
+            <h2>こう理解しました</h2>
+        </div>
+        <p class="lede">
+            受付No.は、<b>ご葬儀の年月</b>と<b>その月の何件目か</b>をつないだ9桁の番号です。
+            このうち「月」と「何件目か」を取り出して、4桁のお客様番号にする、と理解しています。
+        </p>
+
+        <div class="decode">
+            <span class="decode-label">請求書右上の 受付No.</span>
+            <div class="digits">
+                <div class="seg drop">
+                    <span class="box"><s>2026</s></span>
+                    <span class="cap">年<br>（使わない）</span>
+                </div>
+                <div class="seg month">
+                    <span class="box">12</span>
+                    <span class="cap">月<br>（12月）</span>
+                </div>
+                <div class="seg seq">
+                    <span class="box"><span class="dim">0</span>13</span>
+                    <span class="cap">その月の何件目か<br>（13件目・先頭の0は使わない）</span>
+                </div>
+            </div>
+            <span class="arrow-down">▼</span>
+            <div class="result">
+                <span class="big"><span class="m">12</span><span class="s">13</span></span>
+                <span class="tag">お客様番号（4桁）</span>
+            </div>
+        </div>
+
+        <p class="note">
+            「何件目か」は、ご葬儀・告別式の年月ごとに 001 から数え直しています。2026年12月にご葬儀を行う13件目の案件が「202612013」になります。
+        </p>
+    </section>
+
+    <section>
+        <div class="section-head">
+            <p class="eyebrow">Now</p>
+            <h2>今のお客様番号</h2>
+        </div>
+        <div class="current">
+            <p class="row">今お客様番号が載っているのは、<b>生花の請求書だけ</b>です。振込先の下の「振込名義人欄の前にお客様番号をご入力ください」という案内の中に出ています。</p>
+            <p class="row">ここに出ている番号は、<b>受付No.とは別の番号</b>です。案件を登録した順に、システム全体で 1、2、3…と振っている通し番号です。</p>
+            <p class="row">ご葬儀の請求書には、<b>今はお客様番号を載せる欄がありません。</b></p>
+        </div>
+
+        <div class="before-after">
+            <div class="ba-col now">
+                <span class="ba-head">今（生花の請求書）</span>
+                <div class="mock">
+                    <span class="mock-title">お振込先</span>
+                    <div class="bank"><span class="k">口座</span><span class="v">○○銀行 ○○支店 普通 ●●●●●●●</span></div>
+                    <div class="ask-box">＊振込名義人欄　前にお客様番号（<span class="circle">1079</span>）をご入力ください</div>
+                </div>
+            </div>
+            <span class="ba-arrow">→</span>
+            <div class="ba-col">
+                <span class="ba-head">ご要望の形</span>
+                <div class="mock">
+                    <span class="mock-title">お振込先</span>
+                    <div class="bank"><span class="k">口座</span><span class="v">○○銀行 ○○支店 普通 ●●●●●●●</span></div>
+                    <div class="ask-box">＊振込名義人欄　前にお客様番号（<span class="circle">1213</span>）をご入力ください</div>
+                </div>
+            </div>
+        </div>
+        <p class="note">※口座・番号は説明のための例です。</p>
+    </section>
+
+    <section>
+        <div class="section-head">
+            <p class="eyebrow">Questions</p>
+            <h2>ご確認いただきたいこと</h2>
+        </div>
+
+        <div class="q">
+            <div class="q-head">
+                <span class="q-no">1</span>
+                <span class="q-title">お客様番号を載せるのは、どの請求書ですか。</span>
+            </div>
+            <ul class="options">
+                <li><span class="k">A</span><b>生花の請求書だけ</b>（今の通し番号を、受付No.から作る4桁に置き換える）</li>
+                <li><span class="k">B</span><b>ご葬儀の請求書だけ</b>（新しくお客様番号の案内を載せる）</li>
+                <li><span class="k">C</span><b>両方</b></li>
+            </ul>
+            <p class="note">ご葬儀の請求書に載せる場合は、生花の請求書と同じく「振込先の下に、振込名義人の前に入れていただく番号として出す」形を考えています。別の場所がよろしければお知らせください。</p>
+        </div>
+
+        <div class="q">
+            <div class="q-head">
+                <span class="q-no">2</span>
+                <span class="q-title">ひと月に100件以上ご葬儀がある月は、どうしますか。</span>
+            </div>
+            <p class="q-why">
+                「何件目か」は3桁の枠があり、100件目から3桁になります。そのまま「月＋何件目か」でつなぐと、<b>4桁に収まりません</b>。
+                「何件目か」の下2桁だけを使うと、<b>1件目と101件目が同じ番号</b>になってしまいます。
+            </p>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">受付No.</th>
+                            <th scope="col">そのままつなぐ</th>
+                            <th scope="col">下2桁だけ使う</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <th scope="row" class="num">202612001</th>
+                            <td class="code">1201</td>
+                            <td class="code">1201</td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="num">202612013</th>
+                            <td class="code">1213</td>
+                            <td class="code">1213</td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="num">202612101</th>
+                            <td class="code bad">12101<span class="flag">5桁になる</span></td>
+                            <td class="code bad">1201<span class="flag">1件目と重なる</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <ul class="options">
+                <li><span class="k">A</span><b>そのままつなぐ</b><span class="sub">ふだんは4桁、100件を超えた月だけ5桁になります。番号は重なりません。</span></li>
+                <li><span class="k">B</span><b>下2桁だけ使う</b><span class="sub">必ず4桁ですが、100件を超えた月は同じ番号が出ます。</span></li>
+                <li><span class="k">C</span><b>100件を超える月はないので、考えなくてよい</b><span class="sub">この場合はAと同じ作りにしておき、万一超えても重ならないようにします。</span></li>
+            </ul>
+        </div>
+
+        <div class="q">
+            <div class="q-head">
+                <span class="q-no">3</span>
+                <span class="q-title">1月〜9月は、先頭に0を付けて4桁にしますか。</span>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">受付No.</th>
+                            <th scope="col">A. 0を付ける</th>
+                            <th scope="col">B. 0を付けない</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <th scope="row" class="num">202701013</th>
+                            <td class="code">0113</td>
+                            <td class="code">113</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="note">「4桁で」とのことでしたので、A（0113）でよろしいか確認させてください。</p>
+        </div>
+
+        <div class="q">
+            <div class="q-head">
+                <span class="q-no">4</span>
+                <span class="q-title">翌年の同じ月に、同じお客様番号が出ても問題ありませんか。</span>
+            </div>
+            <p class="q-why">
+                お客様番号には「年」が入らないため、<b>1年ごとに同じ番号が出てきます</b>。
+                入金の確認をお客様番号で照合される場合、年をまたいで未入金が残っていると、どちらの案件の入金か見分けにくくなります。
+            </p>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">受付No.</th>
+                            <th scope="col">お客様番号</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <th scope="row" class="num">202612013（2026年12月の13件目）</th>
+                            <td class="code">1213</td>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="num">202712013（2027年12月の13件目）</th>
+                            <td class="code bad">1213<span class="flag">同じ番号</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <ul class="options">
+                <li><span class="k">A</span><b>問題ない</b><span class="sub">ご要望どおり、年は入れない4桁のままにします。</span></li>
+                <li><span class="k">B</span><b>年も入れたい</b><span class="sub">例えば年の下1桁を頭に付けて「61213」のようにすることもできます（5桁になります）。</span></li>
+            </ul>
+        </div>
+    </section>
+
+    <section>
+        <div class="closing">
+            <strong>お願い</strong><br>
+            上の <strong>1〜4</strong> について、それぞれ A・B・C のどれか（3は A・B）をお知らせください。<br>
+            いただいた内容に沿って、請求書のお客様番号を受付No.から自動で出すように作ってまいります。
+        </div>
+    </section>
+
+</div>
+</body>
+</html>

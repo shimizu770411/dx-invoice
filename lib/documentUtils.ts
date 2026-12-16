@@ -286,6 +286,43 @@ export function pickLatestValidDocNo(docNos: (string | null | undefined)[]): str
     return valid.reduce((max, cur) => (Number(cur) > Number(max) ? cur : max))
 }
 
+// 受付No.(yyyymm + 連番3桁) のうち、月と連番が始まる位置
+const DOC_NO_MONTH_START = 4
+const DOC_NO_SEQ_START = 6
+// お客様番号の連番部分の最低桁数（1〜9件目は 01〜09 にして、月と合わせて4桁にする）
+const CUSTOMER_NUMBER_SEQ_MIN_DIGITS = 2
+
+// 生花請求書のお客様番号（振込名義人の前に入れてもらう番号）を受付No.から作る。
+// 「月2桁 + その月の何件目か（先頭の0を除き最低2桁）」。年は入れない（客先確認済み 2026-12-15）。
+// 例: 202612013 → 1213、202701013 → 0113、100件目以降は 202612101 → 12101 と5桁になる。
+// 形式の正しくない受付No.（手入力の桁違いなど）からは作らず null を返す。
+export function buildCustomerNumberFromDocNo(docNo: string | null | undefined): string | null {
+    if (!docNo || !isValidDocNo(docNo)) return null
+    const month = docNo.slice(DOC_NO_MONTH_START, DOC_NO_SEQ_START)
+    const seq = String(Number(docNo.slice(DOC_NO_SEQ_START))).padStart(CUSTOMER_NUMBER_SEQ_MIN_DIGITS, '0')
+    return `${month}${seq}`
+}
+
+type CaseDocNoSource = { id: string | number | bigint; docNo?: string | null }
+
+// 案件の受付No.を選ぶ。請求書の番号を優先し、請求書が無ければ本見積の番号を使う
+// （請求書は本見積の番号をそのまま引き継ぐので、どちらも同じ番号になる）。
+// 本見積が複数あるときは古い順（案件の進捗で「本見積」とみなすものと同じ並び）で最初の正しい番号。
+// 事前相談見積の番号は本見積に引き継がれない別の番号なので使わない。
+export function pickCaseDocNo(
+    invoices: CaseDocNoSource[] | null | undefined,
+    estimates: (CaseDocNoSource & { estimateType?: string | null })[] | null | undefined
+): string | null {
+    const byIdAsc = (a: CaseDocNoSource, b: CaseDocNoSource) => {
+        const diff = BigInt(String(a.id)) - BigInt(String(b.id))
+        return diff === 0n ? 0 : diff < 0n ? -1 : 1
+    }
+    const firstValid = (docs: CaseDocNoSource[]) =>
+        [...docs].sort(byIdAsc).find((d) => !!d.docNo && isValidDocNo(d.docNo))?.docNo ?? null
+    const formalEstimates = (estimates ?? []).filter((e) => e.estimateType === 'FORMAL')
+    return firstValid(invoices ?? []) ?? firstValid(formalEstimates)
+}
+
 // 金額入力欄の値をDB保存用に変換する。空文字・未入力は null、数値として解釈できない値も null にする。
 // 0 は「0円」として有効な入力なので null にはしない。
 export function toNullableAmount(value: unknown): number | null {

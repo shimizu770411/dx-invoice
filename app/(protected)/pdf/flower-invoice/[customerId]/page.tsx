@@ -13,6 +13,7 @@ import { SearchButton } from '@/components/button/SearchButton'
 import { handleLoadError, handleOperationError } from '@/lib/errorHandler'
 import { useDateFormat } from '@/hooks/useDateFormat'
 import { toJapanDateInputValue } from '@/lib/dateUtils'
+import { buildCustomerNumberFromDocNo, pickCaseDocNo } from '@/lib/documentUtils'
 
 /** 明細テーブルの本体（データ行＋空行）の最低行数 */
 const ITEM_TABLE_MIN_ROWS = 5
@@ -29,7 +30,9 @@ interface CustomerInfo {
     estimateDisplayName: string | null
     deceasedLastName: string | null
     deceasedName: string
-    receptionNo: string | null
+    /** お客様番号の元になる受付No.を取るために使う（番号だけ見る） */
+    invoices?: { id: string; docNo: string | null }[]
+    estimates?: { id: string; docNo: string | null; estimateType: string | null }[]
 }
 
 /** 告別式日を「月」「日」に分解する。未定の場合は空文字を返す */
@@ -107,6 +110,9 @@ export default function FlowerInvoicePdfPage() {
             setGenerating(false)
         }
     }
+
+    // 振込名義人の前に入れてもらうお客様番号。受付No.（請求書、無ければ本見積の番号）の月と連番から作る
+    const customerNumber = buildCustomerNumberFromDocNo(pickCaseDocNo(customer?.invoices, customer?.estimates))
 
     if (loading) {
         return <div className="p-8">読み込み中...</div>
@@ -436,7 +442,7 @@ export default function FlowerInvoicePdfPage() {
                                     </div>
                                 )}
 
-                                {customer?.receptionNo && (
+                                {customerNumber && (
                                     <div
                                         className="mb-1 px-[0.7rem] py-[0.5rem] text-[0.8rem] font-semibold"
                                         style={{
@@ -450,13 +456,13 @@ export default function FlowerInvoicePdfPage() {
                                             className="mx-[0.15em] inline-flex h-[1.6em] min-w-[1.6em] items-center justify-center rounded-full px-[0.3em]"
                                             style={{ border: '1.5px solid #a3311f' }}
                                         >
-                                            {customer.receptionNo}
+                                            {customerNumber}
                                         </span>
                                         ）をご入力ください
                                     </div>
                                 )}
                                 <p className="my-[0.15rem] text-[0.7rem]" style={{ color: '#4a4b46' }}>
-                                    ＊振込名義人欄　例　000　○○○○株式会社／氏名
+                                    ＊振込名義人欄　例　0000　○○○○株式会社／氏名
                                 </p>
                                 <p className="my-[0.15rem] text-[0.7rem]" style={{ color: '#4a4b46' }}>
                                     ※振込手数料についてはお客様ご負担となりますので、予めご了承ください。
