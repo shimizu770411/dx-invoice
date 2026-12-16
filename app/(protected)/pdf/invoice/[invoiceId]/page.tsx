@@ -5,6 +5,8 @@ import { useRouter, useParams, useSearchParams } from 'next/navigation'
 import { getInvoice } from '@/lib/invoices'
 import { getProducts } from '@/lib/products'
 import { getCompanyProfile } from '@/lib/company'
+import { getFlowerList } from '@/lib/flowers'
+import { calcFamilyHoldFlowerFee, resolveFlowerFee } from '@/lib/flowerTotals'
 import { DEFAULT_FREE_ITEM_DISPLAY, FreeItemDisplay, toFreeItemDisplay } from '@/lib/pdfFreeItemDisplay'
 import { buildBankTransferLines } from '@/lib/separateFees'
 import { applyPlanToPdfDocument } from '@/lib/pdfDocumentPlan'
@@ -56,13 +58,26 @@ export default function InvoicePdfPage() {
                 console.error('Failed to load company profile:', companyError)
             }
 
+            // 生花代が未入力なら、喪家預けの供花の合計（税込）を自動で出す（手入力があればそちらを優先）。
+            // 供花の取得に失敗しても請求書自体は出せるよう、ここも個別にフォールバックして保存値だけで描く
+            let autoFlowerFee: number | null = null
+            try {
+                const flowers = await getFlowerList(String((invoiceData as any).customerId))
+                autoFlowerFee = calcFamilyHoldFlowerFee(flowers)
+            } catch (flowerError) {
+                console.error('Failed to load flowers:', flowerError)
+            }
+
             // プラン別商品設定を明細と商品リストに反映する（見積・領収書のPDFと共通）
             const { document: patchedInvoice, products: overriddenProducts } = await applyPlanToPdfDocument(
                 invoiceData as any,
                 productsData
             )
 
-            setInvoice(patchedInvoice)
+            setInvoice({
+                ...patchedInvoice,
+                flowerFee: resolveFlowerFee((invoiceData as any).flowerFee, autoFlowerFee),
+            })
             setProducts(overriddenProducts)
         } catch (error) {
             console.error('Failed to load data:', error)

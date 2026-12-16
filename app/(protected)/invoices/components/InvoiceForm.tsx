@@ -42,6 +42,8 @@ interface ContentProps {
     items: any[]
     setItems: React.Dispatch<React.SetStateAction<any[]>>
     freeItems: any[]
+    /** 喪家預けの供花の合計（税込）。生花代が未入力ならこの金額を使う */
+    autoFlowerFee: number | null
     onSubmit: (data: InvoiceFormData) => Promise<void>
     methods: UseFormReturn<InvoiceFormData>
 }
@@ -59,7 +61,7 @@ function LoadingState() {
 
 function InvoiceFormContent({
     customer, invoice, setInvoice,
-    items, setItems, freeItems, onSubmit, methods,
+    items, setItems, freeItems, autoFlowerFee, onSubmit, methods,
 }: ContentProps) {
     const router = useRouter()
     const {
@@ -259,7 +261,12 @@ function InvoiceFormContent({
                         </>
                     )}
                     {activeTab === 'other' && (
-                        <InvoiceOtherFields control={control} disabled={isLocked} grandTotal={totals.grandTotal} />
+                        <InvoiceOtherFields
+                            control={control}
+                            disabled={isLocked}
+                            grandTotal={totals.grandTotal}
+                            autoFlowerFee={autoFlowerFee}
+                        />
                     )}
                     </fieldset>
                 </div>
@@ -381,7 +388,7 @@ export function InvoiceFormEdit({ invoiceId }: { invoiceId: string }) {
         resolver: zodResolver(invoiceFormSchema),
         defaultValues: DEFAULT_INVOICE_FORM_VALUES,
     })
-    const { loading, customer, invoice, setInvoice, items, setItems, freeItems, onSubmit } =
+    const { loading, customer, invoice, setInvoice, items, setItems, freeItems, autoFlowerFee, onSubmit } =
         useInvoiceEdit(invoiceId, methods.reset)
 
     if (loading || !customer || !invoice) return <LoadingState />
@@ -394,6 +401,7 @@ export function InvoiceFormEdit({ invoiceId }: { invoiceId: string }) {
             items={items}
             setItems={setItems}
             freeItems={freeItems}
+            autoFlowerFee={autoFlowerFee}
             onSubmit={onSubmit}
             methods={methods}
         />

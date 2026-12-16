@@ -7,6 +7,8 @@ import {
     summarizeFlowerTargets,
     groupFlowersForInvoice,
     groupFlowersForReceipt,
+    calcFamilyHoldFlowerFee,
+    resolveFlowerFee,
 } from '../flowerTotals'
 import {
     buildFlowerLabelText,
@@ -146,6 +148,89 @@ describe('請求書・領収書のまとめ方（2026-12 支払い方法の追�
     it('請求先の無い供花でも宛名が入力されていれば宛名を使う', () => {
         const [group] = groupFlowersForReceipt([f('1', { isPaid: true, paymentMethod: 'VENUE', billToName: '田中 一郎' })])
         expect(group.billToName).toBe('田中 一郎')
+    })
+})
+
+/**
+ * 供花の領収書は領収書No.ごとに1枚（客先確認 2026-12-17 の 3-A）。
+ * 同じ請求先でも番号が違えば別の1枚にし、その1枚の番号を領収書に印字する。
+ */
+describe('領収書を領収書No.ごとに分ける', () => {
+    type F = Parameters<typeof groupFlowersForReceipt>[0][number]
+    const paid = (id: string, over: Partial<F> = {}): F => ({
+        id,
+        amount: 10000,
+        isPaid: true,
+        paymentMethod: 'TRANSFER',
+        flowerBillingTargetId: 't1',
+        billToName: '山田',
+        billToAddress: '那覇市',
+        billToTel: null,
+        requesterName: null,
+        labelName: `名札${id}`,
+        jointNames: null,
+        receiptNo: null,
+        ...over,
+    })
+
+    it('同じ請求先でも番号が違えば別の1枚にし、同じ番号はまとめる', () => {
+        const groups = groupFlowersForReceipt([
+            paid('1', { receiptNo: '000123' }),
+            paid('2', { receiptNo: '000124' }),
+            paid('3', { receiptNo: '000123' }),
+        ])
+        expect(groups.map((g) => [g.receiptNo, g.flowers.map((x) => x.id)])).toEqual([
+            ['000123', ['1', '3']],
+            ['000124', ['2']],
+        ])
+        expect(new Set(groups.map((g) => g.id)).size).toBe(2)
+    })
+
+    it('番号が未入力の供花は、今どおり請求先ごとにまとめ、番号は出さない', () => {
+        const groups = groupFlowersForReceipt([paid('1'), paid('2', { receiptNo: '' }), paid('3', { receiptNo: '000123' })])
+        expect(groups.map((g) => [g.receiptNo, g.flowers.map((x) => x.id)])).toEqual([
+            [null, ['1', '2']],
+            ['000123', ['3']],
+        ])
+    })
+
+    it('請求書のまとめ方は番号で分けない', () => {
+        const groups = groupFlowersForInvoice([
+            paid('1', { receiptNo: '000123' }),
+            paid('2', { receiptNo: '000124' }),
+        ])
+        expect(groups.map((g) => g.flowers.map((x) => x.id))).toEqual([['1', '2']])
+    })
+})
+
+/**
+ * 喪家預けの供花は、葬儀の請求書の「生花代」に入れる（客先確認 2026-12-17 の 1-A）。
+ * 生花代が未入力なら自動でこの合計を使い、手入力があればそちらを優先する。
+ */
+describe('葬儀の請求書の生花代（喪家預けの供花の合計）', () => {
+    const fh = (amount: number, paymentMethod = 'FAMILY_HOLD') => ({ amount, paymentMethod })
+
+    it('喪家預けの供花だけを、1件ごとに税込にして足す（入金記録の金額とそろえる）', () => {
+        // 12,345 → 13,580（1件ごとに四捨五入）。まとめて税を付けると 24,690 → 27,159 で1円ずれる
+        expect(calcFamilyHoldFlowerFee([fh(12345), fh(12345)])).toBe(27160)
+    })
+
+    it('喪家預け以外の支払い方法は含めない', () => {
+        expect(
+            calcFamilyHoldFlowerFee([fh(15000), fh(20000, 'TRANSFER'), fh(30000, 'VENUE'), fh(40000, 'KIYORAKA')])
+        ).toBe(16500)
+    })
+
+    it('喪家預けの供花が無ければ null（0円とは出さない）', () => {
+        expect(calcFamilyHoldFlowerFee([fh(20000, 'TRANSFER')])).toBeNull()
+        expect(calcFamilyHoldFlowerFee([])).toBeNull()
+    })
+
+    it('生花代は手入力（0円も含む）を優先し、未入力なら自動の値', () => {
+        expect(resolveFlowerFee(40000, 36300)).toBe(40000)
+        expect(resolveFlowerFee(0, 36300)).toBe(0)
+        expect(resolveFlowerFee(null, 36300)).toBe(36300)
+        expect(resolveFlowerFee(undefined, null)).toBeNull()
     })
 })
 

@@ -11,6 +11,9 @@ export type FlowerPaymentMethod = (typeof FLOWER_PAYMENT_METHODS)[number]
 /** 請求書を発行する支払い方法（振込の分だけ請求書を出す） */
 export const INVOICED_PAYMENT_METHOD: FlowerPaymentMethod = 'TRANSFER'
 
+/** 葬儀の請求書の「生花代」に入れる支払い方法（喪家預け。客先確認 2026-12-17） */
+export const FUNERAL_INVOICE_PAYMENT_METHOD: FlowerPaymentMethod = 'FAMILY_HOLD'
+
 /** 仕様書の並び順 */
 export const FLOWER_PAYMENT_METHOD_LABELS: Record<FlowerPaymentMethod, string> = {
     VENUE: '式場支払い',

@@ -4,7 +4,7 @@
  * 入金は供花1件ごと（Flower.isPaid）。
  */
 
-import { buildFlowerLabelText, firstLabelLine, requiresBillTo } from './flowerFields'
+import { buildFlowerLabelText, firstLabelLine, FUNERAL_INVOICE_PAYMENT_METHOD, requiresBillTo } from './flowerFields'
 
 export const FLOWER_TAX_RATE = 0.1
 
@@ -23,6 +23,22 @@ export function calcFlowerTargetTotal(target: TargetLike) {
 /** 供花1件の税込額（入金記録の金額） */
 export function calcFlowerAmountWithTax(amount: number): number {
     return withTax(amount ?? 0)
+}
+
+/**
+ * 葬儀の請求書の「生花代」に入れる、喪家預けの供花の税込合計。
+ * 税は1件ごとに付けてから足す（喪家預けは請求先なしで1件ずつ領収書・入金記録になるため、その金額と1円単位でそろえる）。
+ * 喪家預けの供花が無ければ null（生花代は空欄のまま。0円とは出さない）
+ */
+export function calcFamilyHoldFlowerFee(flowers: { amount: number; paymentMethod: string }[]): number | null {
+    const familyHold = flowers.filter((f) => f.paymentMethod === FUNERAL_INVOICE_PAYMENT_METHOD)
+    if (familyHold.length === 0) return null
+    return familyHold.reduce((sum, f) => sum + calcFlowerAmountWithTax(f.amount), 0)
+}
+
+/** 生花代の値: 手入力（0円も含む）があればそれ、未入力なら喪家預けの供花の合計（自動） */
+export function resolveFlowerFee(saved: number | null | undefined, auto: number | null): number | null {
+    return saved ?? auto
 }
 
 /**
@@ -71,11 +87,15 @@ export type GroupableFlower = FlowerLike & {
     requesterName?: string | null
     labelName?: string | null
     jointNames?: string | null
+    /** 領収書No.（入金記録のもの）。領収書は番号ごとに1枚にする */
+    receiptNo?: string | null
 }
 
 /** 請求書・領収書の1枚分（宛名と、そこに載せる供花） */
 export type FlowerDocumentGroup<F> = {
     id: string
+    /** 領収書に印字する番号（領収書のまとめ方のときだけ入る。番号未入力の1枚は null） */
+    receiptNo: string | null
     billToName: string
     billToAddress: string
     billToTel: string | null
@@ -84,12 +104,19 @@ export type FlowerDocumentGroup<F> = {
 
 // 請求先の無い供花は1件で1枚にする（キーが請求先と重ならないよう接頭辞を付ける）
 const NO_TARGET_KEY_PREFIX = 'flower-'
+// 領収書を番号ごとに分けるときの、請求先のキーと番号の区切り
+const RECEIPT_NO_KEY_SEPARATOR = '#'
 
-/** 同じ請求先の供花を1枚にまとめる。並びは渡された順（最初に出てきた順）のまま */
-function groupByBillingTarget<F extends GroupableFlower>(flowers: F[]): FlowerDocumentGroup<F>[] {
+/**
+ * 同じ請求先の供花を1枚にまとめる。並びは渡された順（最初に出てきた順）のまま。
+ * byReceiptNo のときは、同じ請求先でも領収書No.が違えば別の1枚にする（番号未入力の供花は請求先ごと）
+ */
+function groupByBillingTarget<F extends GroupableFlower>(flowers: F[], byReceiptNo = false): FlowerDocumentGroup<F>[] {
     const groups = new Map<string, FlowerDocumentGroup<F>>()
     for (const flower of flowers) {
-        const key = flower.flowerBillingTargetId || `${NO_TARGET_KEY_PREFIX}${flower.id}`
+        const targetKey = flower.flowerBillingTargetId || `${NO_TARGET_KEY_PREFIX}${flower.id}`
+        const receiptNo = byReceiptNo ? flower.receiptNo?.trim() || null : null
+        const key = receiptNo ? `${targetKey}${RECEIPT_NO_KEY_SEPARATOR}${receiptNo}` : targetKey
         const group = groups.get(key)
         if (group) {
             group.flowers.push(flower)
@@ -97,6 +124,7 @@ function groupByBillingTarget<F extends GroupableFlower>(flowers: F[]): FlowerDo
         }
         groups.set(key, {
             id: key,
+            receiptNo,
             // 請求先の無い供花（振込以外）の宛名は名札の1行目
             billToName: flower.billToName?.trim() || firstLabelLine(buildFlowerLabelText(flower)),
             billToAddress: flower.billToAddress ?? '',
@@ -119,7 +147,13 @@ export function groupFlowersForInvoice<F extends GroupableFlower>(flowers: F[]):
     return groupByBillingTarget(flowers.filter((f) => requiresBillTo(f.paymentMethod)))
 }
 
-/** 領収書に載せる分: 支払い方法に関係なく入金済みの供花を請求先ごとにまとめる。請求先の無い供花は1件ずつ */
+/**
+ * 領収書に載せる分: 支払い方法に関係なく入金済みの供花を請求先ごとにまとめる。請求先の無い供花は1件ずつ。
+ * 同じ請求先でも領収書No.が違えば別の1枚にする（客先確認 2026-12-17）
+ */
 export function groupFlowersForReceipt<F extends GroupableFlower>(flowers: F[]): FlowerDocumentGroup<F>[] {
-    return groupByBillingTarget(flowers.filter((f) => f.isPaid === true))
+    return groupByBillingTarget(
+        flowers.filter((f) => f.isPaid === true),
+        true
+    )
 }
