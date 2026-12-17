@@ -13,6 +13,11 @@ import { handleLoadError, handleOperationError } from '@/lib/errorHandler'
 import { PdfCompanyProfile } from '@/app/(protected)/pdf/components/PdfCompanyProfile'
 import { useDateFormat } from '@/hooks/useDateFormat'
 import { toJapanDateInputValue } from '@/lib/dateUtils'
+import { paginateFlowerReceipts, FLOWER_RECEIPT_ROWS } from '@/lib/flowerReceiptPages'
+import { A4_HEIGHT_MM, RENDER_PDF_MARGIN_PX } from '@/app/(protected)/pdf/components/pdfLayoutConstants'
+
+// 領収書1枚に使える高さ（用紙の余白を除いた高さの半分）。端数の丸めで次のページへ押し出されないよう1px引く
+const HALF_SLOT_HEIGHT = `calc((${A4_HEIGHT_MM}mm - ${RENDER_PDF_MARGIN_PX * 2}px) / 2 - 1px)`
 
 interface CustomerInfo {
     funeralFrom: string | null
@@ -126,6 +131,7 @@ export default function FlowerPdfPage() {
     }
 
     const familyName = customer ? getFamilyName(customer) : ''
+    const pages = paginateFlowerReceipts(targets)
 
     return (
         <div className="mx-auto max-w-3xl p-8">
@@ -151,218 +157,221 @@ export default function FlowerPdfPage() {
                 className="bg-white text-black"
                 style={{ fontFamily: '"Noto Serif JP", serif' }}
             >
-                {targets.map((target, targetIndex) => {
-                    const { subtotal: total, tax, totalWithTax } = calcFlowerTargetTotal(target)
-                    const docTitle = '領収証'
-                    return (
-                        <div
-                            key={target.id}
-                            className="mt-4"
-                            style={{
-                                pageBreakAfter: targetIndex < targets.length - 1 ? 'always' : 'auto',
-                                marginBottom: targetIndex < targets.length - 1 ? 0 : '3rem',
-                            }}
-                        >
-                            <div className="bg-white px-8 py-8 border border-gray-600" style={{ borderRadius: '8px' }}>
-                                <h1
-                                    className="flex w-[12rem] justify-between border-b-2 border-black px-2 text-left text-2xl font-bold"
-                                    style={{ fontFamily: '"Noto Sans JP", sans-serif', letterSpacing: '-0.1rem' }}
-                                >
-                                    {docTitle.split('').map((char, i) => (
-                                        <span key={i} className="text-center">
-                                            {char}
-                                        </span>
-                                    ))}
-                                </h1>
-                                <div className="text-right tracking-[0.4em]">
-                                    {formatDate(new Date().toISOString())}
-                                </div>
-
-                                <div className="mb-2 mt-4 flex items-center justify-between gap-2">
-                                    <div className="w-[60%]">
-                                        <div className="mb-2 w-[90%]">
-                                            <div className="text-bold flex justify-between border-b border-black text-2xl">
-                                                <span className="">{target.billToName}</span>
-                                                <span>様</span>
-                                            </div>
-                                        </div>
-                                        {/* <div className="flex w-[90%] items-center justify-between border border-black text-3xl"> */}
-                                        {/* 金額 */}
-                                        <div className="w-[90%] rounded border border-black px-4 py-2">
-                                            <div className="flex items-center gap-2 justify-between">
-                                                <span className="text-md font-bold">金額</span>
-                                                <span className="text-3xl font-black">
-                                                    ¥{totalWithTax.toLocaleString()} −
-                                                </span>
-                                            </div>
-                                        </div>
-                                        {/* </div> */}
-                                    </div>
-
-                                    {/* 会社情報 */}
-                                    <div className="w-[40%] text-center">
-                                        {company && <PdfCompanyProfile company={company} />}
-                                    </div>
-                                </div>
-
-                                <div className="flex justify-between gap-0">
-                                    {/* 明細ブロック */}
-                                    <div className="w-[70%] border-0 border-black">
-                                        <table className="w-full border-collapse border text-sm">
-                                            <thead>
-                                                <tr>
-                                                    <th className="w-[12rem] border border-l-0 border-t-0 border-black px-2 text-center">
-                                                        <div className="mx-auto flex w-[6rem] justify-between">
-                                                            {'品名'.split('').map((char, i) => (
-                                                                <span key={i} className="text-center">
-                                                                    {char}
-                                                                </span>
-                                                            ))}
-                                                        </div>
-                                                    </th>
-                                                    <th className="w-[2rem] border border-l-0 border-t-0 border-black px-2 text-center">
-                                                        {'数　量'}
-                                                    </th>
-                                                    <th className="w-[4rem] border border-l-0 border-t-0 border-black px-2 text-center">
-                                                        <div className="mx-auto flex w-[4rem] justify-between">
-                                                            {'金額'.split('').map((char, i) => (
-                                                                <span key={i} className="text-center">
-                                                                    {char}
-                                                                </span>
-                                                            ))}
-                                                        </div>
-                                                    </th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {target.flowers.map((flower, index) => (
-                                                    <tr key={index}>
-                                                        <td className="border border-l-0 border-black px-2 py-1 text-left">
-                                                            {`${familyName}家　供花代として`}
-                                                        </td>
-                                                        <td className="border border-l-0 border-black px-2 text-right">
-                                                            {'1'}
-                                                        </td>
-                                                        <td className="border border-l-0 border-black px-2 text-right">
-                                                            ¥{flower.amount.toLocaleString()}
-                                                        </td>
-                                                    </tr>
-                                                ))}
-                                                {Array.from({ length: Math.max(0, 8 - target.flowers.length) }).map(
-                                                    (_, i) => (
-                                                        <tr key={`empty-${i}`}>
-                                                            <td className="border border-l-0 border-black px-2 py-1">
-                                                                &nbsp;
-                                                            </td>
-                                                            <td className="border border-l-0 border-black px-2">
-                                                                &nbsp;
-                                                            </td>
-                                                            <td className="border border-l-0 border-black px-2">
-                                                                &nbsp;
-                                                            </td>
-                                                        </tr>
-                                                    )
-                                                )}
-                                            </tbody>
-                                            {/* 金額合計 */}
-                                            <tfoot className="border-0 border-t-2 border-black">
-                                                <tr>
-                                                    <th className="border border-l-0 border-black py-1 text-center">
-                                                        <div className="mx-auto flex w-[6rem] justify-between">
-                                                            {'小計'.split('').map((char, i) => (
-                                                                <span key={i} className="text-center">
-                                                                    {char}
-                                                                </span>
-                                                            ))}
-                                                        </div>
-                                                    </th>
-                                                    <td className="border border-black py-1 text-center">&nbsp;</td>
-                                                    <td className="border border-black px-2 py-1 text-right">
-                                                        ¥{total.toLocaleString()}
-                                                    </td>
-                                                </tr>
-                                                <tr>
-                                                    <th className="border border-l-0 border-black py-1 text-center">
-                                                        <div className="mx-auto flex w-[6rem] justify-between">
-                                                            {'消費税 10%'.split('').map((char, i) => (
-                                                                <span key={i} className="text-center">
-                                                                    {char}
-                                                                </span>
-                                                            ))}
-                                                        </div>
-                                                    </th>
-                                                    <td className="border border-black py-1 text-center">&nbsp;</td>
-                                                    <td className="border border-black px-2 py-1 text-right">
-                                                        ¥{tax.toLocaleString()}
-                                                    </td>
-                                                </tr>
-                                                <tr>
-                                                    <th className="border border-l-0 border-black py-1 text-center">
-                                                        <div className="mx-auto flex w-[6rem] justify-between">
-                                                            {'合計'.split('').map((char, i) => (
-                                                                <span key={i} className="text-center">
-                                                                    {char}
-                                                                </span>
-                                                            ))}
-                                                        </div>
-                                                    </th>
-                                                    <td className="border border-black py-1 text-center">&nbsp;</td>
-                                                    <td className="border border-black px-2 py-1 text-right">
-                                                        ¥{totalWithTax.toLocaleString()}
-                                                    </td>
-                                                </tr>
-                                            </tfoot>
-                                        </table>
-                                    </div>
-                                    {/* 右ブロック */}
-                                    <div className="flex w-[30%] flex-col text-sm">
-                                        {/* 施行日ブロック */}
-                                        <table className="w-full border-collapse border border-black">
-                                            <tbody>
-                                                <tr className="border-b border-black">
-                                                    <th className="border border-l-0 border-t-0 border-black px-2 text-center">
-                                                        <div className="mx-auto flex w-[6rem] justify-between">
-                                                            {'施行日'.split('').map((char, i) => (
-                                                                <span key={i} className="text-center">
-                                                                    {char}
-                                                                </span>
-                                                            ))}
-                                                        </div>
-                                                    </th>
-                                                </tr>
-                                                <tr className="border border-black">
-                                                    <td className="p-2 text-right tracking-[0.25em]">
-                                                        {customer?.funeralFrom ? formatDate(customer.funeralFrom) : '-'}
-                                                    </td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
-                                        {/* 備考: 可変エリア */}
-                                        <div className="min-h-0 flex-1 overflow-hidden border border-t-0 border-black px-1 text-sm">
-                                            <div>備考</div>
-                                            <div className="overflow-hidden">
-                                                <div className="overflow-hidden text-ellipsis whitespace-nowrap">
-                                                    &nbsp;
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                {/* 文言と領収書No.（右下。客先指示 2026-12-17）。番号の書式は葬儀の領収書（PdfReceiptLayout）と同じ */}
-                                <div className="mt-1 flex items-end justify-between gap-2">
-                                    <span>上記金額正に領収致しました。</span>
-                                    {target.receiptNo && (
-                                        <div className="flex min-w-[9rem] items-end justify-center gap-2 border-b border-black pb-0.5">
-                                            <span>No.</span>
-                                            <span className="tracking-[0.15em]">{target.receiptNo}</span>
-                                        </div>
-                                    )}
-                                </div>
+                {/* 1ページに2枚（上半分・下半分）ずつ並べる（客先指示 2026-12-17）。並べ方は lib/flowerReceiptPages.ts */}
+                {pages.map((receiptPage, pageIndex) => (
+                    <div
+                        key={receiptPage.receipts.map((r) => r.id).join('_')}
+                        style={{ pageBreakAfter: pageIndex < pages.length - 1 ? 'always' : 'auto' }}
+                    >
+                        {receiptPage.receipts.map((target, slotIndex) => (
+                            <div
+                                key={target.id}
+                                style={
+                                    receiptPage.half
+                                        ? {
+                                              height: HALF_SLOT_HEIGHT,
+                                              overflow: 'hidden',
+                                              // 上の1枚は用紙の真ん中との間に、下の1枚は真ん中から、用紙の余白と同じ幅を空けて置く
+                                              ...(slotIndex === 0
+                                                  ? { paddingBottom: RENDER_PDF_MARGIN_PX }
+                                                  : { paddingTop: RENDER_PDF_MARGIN_PX }),
+                                          }
+                                        : undefined
+                                }
+                            >
+                                {renderReceipt(target)}
                             </div>
-                        </div>
-                    )
-                })}
+                        ))}
+                    </div>
+                ))}
             </div>
         </div>
     )
+
+    function renderReceipt(target: FlowerDocumentGroup<Flower>) {
+        const { subtotal: total, tax, totalWithTax } = calcFlowerTargetTotal(target)
+        const docTitle = '領収証'
+        return (
+            <div className="bg-white px-8 py-4 border border-gray-600" style={{ borderRadius: '8px' }}>
+                {/* 2枚並べるため、表題を宛名・金額の列に、日付を会社情報の列に入れて上下を詰める */}
+                <div className="mb-2 flex items-start justify-between gap-2">
+                    <div className="w-[60%]">
+                        <h1
+                            className="flex w-[12rem] justify-between border-b-2 border-black px-2 text-left text-2xl font-bold"
+                            style={{ fontFamily: '"Noto Sans JP", sans-serif', letterSpacing: '-0.1rem' }}
+                        >
+                            {docTitle.split('').map((char, i) => (
+                                <span key={i} className="text-center">
+                                    {char}
+                                </span>
+                            ))}
+                        </h1>
+                        <div className="mb-2 mt-3 w-[90%]">
+                            <div className="text-bold flex justify-between border-b border-black text-2xl">
+                                <span className="">{target.billToName}</span>
+                                <span>様</span>
+                            </div>
+                        </div>
+                        {/* 金額 */}
+                        <div className="w-[90%] rounded border border-black px-4 py-1">
+                            <div className="flex items-center gap-2 justify-between">
+                                <span className="text-md font-bold">金額</span>
+                                <span className="text-3xl font-black">¥{totalWithTax.toLocaleString()} −</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* 日付・会社情報 */}
+                    <div className="w-[40%] text-center">
+                        <div className="text-right tracking-[0.4em]">{formatDate(new Date().toISOString())}</div>
+                        {company && <PdfCompanyProfile company={company} />}
+                    </div>
+                </div>
+
+                <div className="flex justify-between gap-0">
+                    {/* 明細ブロック */}
+                    <div className="w-[70%] border-0 border-black">
+                        <table className="w-full border-collapse border text-sm">
+                            <thead>
+                                <tr>
+                                    <th className="w-[12rem] border border-l-0 border-t-0 border-black px-2 text-center">
+                                        <div className="mx-auto flex w-[6rem] justify-between">
+                                            {'品名'.split('').map((char, i) => (
+                                                <span key={i} className="text-center">
+                                                    {char}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </th>
+                                    <th className="w-[2rem] border border-l-0 border-t-0 border-black px-2 text-center">
+                                        {'数　量'}
+                                    </th>
+                                    <th className="w-[4rem] border border-l-0 border-t-0 border-black px-2 text-center">
+                                        <div className="mx-auto flex w-[4rem] justify-between">
+                                            {'金額'.split('').map((char, i) => (
+                                                <span key={i} className="text-center">
+                                                    {char}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {target.flowers.map((flower, index) => (
+                                    <tr key={index}>
+                                        <td className="border border-l-0 border-black px-2 py-0 text-left">
+                                            {`${familyName}家　供花代として`}
+                                        </td>
+                                        <td className="border border-l-0 border-black px-2 text-right">{'1'}</td>
+                                        <td className="border border-l-0 border-black px-2 text-right">
+                                            ¥{flower.amount.toLocaleString()}
+                                        </td>
+                                    </tr>
+                                ))}
+                                {Array.from({ length: Math.max(0, FLOWER_RECEIPT_ROWS - target.flowers.length) }).map(
+                                    (_, i) => (
+                                        <tr key={`empty-${i}`}>
+                                            <td className="border border-l-0 border-black px-2 py-0">&nbsp;</td>
+                                            <td className="border border-l-0 border-black px-2">&nbsp;</td>
+                                            <td className="border border-l-0 border-black px-2">&nbsp;</td>
+                                        </tr>
+                                    )
+                                )}
+                            </tbody>
+                            {/* 金額合計 */}
+                            <tfoot className="border-0 border-t-2 border-black">
+                                <tr>
+                                    <th className="border border-l-0 border-black py-0 text-center">
+                                        <div className="mx-auto flex w-[6rem] justify-between">
+                                            {'小計'.split('').map((char, i) => (
+                                                <span key={i} className="text-center">
+                                                    {char}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </th>
+                                    <td className="border border-black py-0 text-center">&nbsp;</td>
+                                    <td className="border border-black px-2 py-0 text-right">
+                                        ¥{total.toLocaleString()}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th className="border border-l-0 border-black py-0 text-center">
+                                        <div className="mx-auto flex w-[6rem] justify-between">
+                                            {'消費税 10%'.split('').map((char, i) => (
+                                                <span key={i} className="text-center">
+                                                    {char}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </th>
+                                    <td className="border border-black py-0 text-center">&nbsp;</td>
+                                    <td className="border border-black px-2 py-0 text-right">
+                                        ¥{tax.toLocaleString()}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th className="border border-l-0 border-black py-0 text-center">
+                                        <div className="mx-auto flex w-[6rem] justify-between">
+                                            {'合計'.split('').map((char, i) => (
+                                                <span key={i} className="text-center">
+                                                    {char}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </th>
+                                    <td className="border border-black py-0 text-center">&nbsp;</td>
+                                    <td className="border border-black px-2 py-0 text-right">
+                                        ¥{totalWithTax.toLocaleString()}
+                                    </td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    {/* 右ブロック */}
+                    <div className="flex w-[30%] flex-col text-sm">
+                        {/* 施行日ブロック */}
+                        <table className="w-full border-collapse border border-black">
+                            <tbody>
+                                <tr className="border-b border-black">
+                                    <th className="border border-l-0 border-t-0 border-black px-2 text-center">
+                                        <div className="mx-auto flex w-[6rem] justify-between">
+                                            {'施行日'.split('').map((char, i) => (
+                                                <span key={i} className="text-center">
+                                                    {char}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </th>
+                                </tr>
+                                <tr className="border border-black">
+                                    <td className="px-2 py-0.5 text-right tracking-[0.25em]">
+                                        {customer?.funeralFrom ? formatDate(customer.funeralFrom) : '-'}
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        {/* 備考: 可変エリア */}
+                        <div className="min-h-0 flex-1 overflow-hidden border border-t-0 border-black px-1 text-sm">
+                            <div>備考</div>
+                            <div className="overflow-hidden">
+                                <div className="overflow-hidden text-ellipsis whitespace-nowrap">&nbsp;</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {/* 文言と領収書No.（右下。客先指示 2026-12-17）。番号の書式は葬儀の領収書（PdfReceiptLayout）と同じ */}
+                <div className="mt-1 flex items-end justify-between gap-2">
+                    <span>上記金額正に領収致しました。</span>
+                    {target.receiptNo && (
+                        <div className="flex min-w-[9rem] items-end justify-center gap-2 border-b border-black pb-0.5">
+                            <span>No.</span>
+                            <span className="tracking-[0.15em]">{target.receiptNo}</span>
+                        </div>
+                    )}
+                </div>
+            </div>
+        )
+    }
 }
