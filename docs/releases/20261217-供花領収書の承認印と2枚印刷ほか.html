@@ -1,0 +1,495 @@
+<title>供花の領収書に承認印と社判、1ページに2枚の印刷ほか</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500&family=Noto+Serif+JP:wght@400;500;600&display=swap">
+<style>
+    /* 縦一列の読み物。これまでのリリースノートと同じ紺・金・ワインの配色と明朝 */
+    :root {
+        --navy: #020e70;
+        --navy-light: #2a3490;
+        --gold: #c4ae6a;
+        --gold-soft: #8a7e5c;
+        --crimson: #9a1f28;
+        --seal: #c0262d;
+        --ground: #f7f6f2;
+        --surface: #fffefb;
+        --border: #e5e1d4;
+        --rule: #d4cfc0;
+        --text: #1a1a1a;
+        --muted: #6b6b6b;
+
+        --mincho: 'Noto Serif JP', '游明朝 Medium', 'Yu Mincho', YuMincho, 'Hiragino Mincho ProN', serif;
+        --garamond: 'EB Garamond', 'Noto Serif JP', serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+            --navy: #b9c0ff;
+            --navy-light: #98a2f0;
+            --gold: #d8c488;
+            --gold-soft: #b3a479;
+            --crimson: #ef8f96;
+            --seal: #f08a8f;
+            --ground: #14141a;
+            --surface: #1c1c24;
+            --border: #33323c;
+            --rule: #45444f;
+            --text: #eceae4;
+            --muted: #a09e98;
+            color-scheme: dark;
+        }
+    }
+
+    :root[data-theme="dark"] {
+        --navy: #b9c0ff;
+        --navy-light: #98a2f0;
+        --gold: #d8c488;
+        --gold-soft: #b3a479;
+        --crimson: #ef8f96;
+        --seal: #f08a8f;
+        --ground: #14141a;
+        --surface: #1c1c24;
+        --border: #33323c;
+        --rule: #45444f;
+        --text: #eceae4;
+        --muted: #a09e98;
+        color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+        margin: 0;
+        padding-block: clamp(32px, 6vw, 72px);
+        padding-left: max(20px, calc((100% - 760px) / 2));
+        padding-right: max(20px, calc((100% - 760px) / 2));
+        background: var(--ground);
+        color: var(--text);
+        font-family: var(--mincho);
+        font-size: 16px;
+        line-height: 1.9;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    .masthead { display: flex; flex-direction: column; gap: 14px; padding-bottom: 26px; border-bottom: 1px solid var(--rule); }
+    .eyebrow {
+        font-family: var(--garamond);
+        font-size: 12px;
+        letter-spacing: 0.34em;
+        text-transform: uppercase;
+        color: var(--gold-soft);
+    }
+    h1 {
+        margin: 0;
+        font-size: clamp(26px, 5vw, 36px);
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        line-height: 1.45;
+        color: var(--navy);
+        text-wrap: balance;
+    }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 13px; color: var(--muted); letter-spacing: 0.08em; }
+    .meta .num { font-family: var(--garamond); font-size: 15px; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+
+    .lede { margin: 26px 0 0; font-size: 16px; color: var(--text); letter-spacing: 0.03em; }
+
+    section { margin-top: 52px; }
+    h2 {
+        margin: 0 0 6px;
+        padding-left: 14px;
+        border-left: 3px solid var(--gold);
+        font-size: 20px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        line-height: 1.5;
+        color: var(--navy);
+        text-wrap: balance;
+    }
+    .sub { margin: 0 0 22px 17px; font-size: 13px; color: var(--muted); letter-spacing: 0.08em; }
+
+    h3 {
+        margin: 30px 0 10px;
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        color: var(--text);
+    }
+
+    p { margin: 0 0 14px; letter-spacing: 0.03em; }
+    p:last-child { margin-bottom: 0; }
+
+    ul { margin: 0 0 14px; padding-left: 1.3em; }
+    li { margin-bottom: 7px; letter-spacing: 0.03em; }
+    li:last-child { margin-bottom: 0; }
+
+    /* 操作手順。押す順番そのものが情報なので番号を振る */
+    ol.steps { margin: 16px 0 20px; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 12px; }
+    ol.steps li {
+        counter-increment: step;
+        display: grid;
+        grid-template-columns: 2em minmax(0, 1fr);
+        gap: 12px;
+        margin: 0;
+        align-items: baseline;
+    }
+    ol.steps li::before {
+        content: counter(step);
+        font-family: var(--garamond);
+        font-size: 18px;
+        color: var(--gold-soft);
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* 画面のボタン・欄の名前 */
+    .ui {
+        display: inline-block;
+        padding: 0 8px;
+        border: 1px solid var(--rule);
+        background: var(--surface);
+        font-size: 0.9em;
+        letter-spacing: 0.06em;
+        line-height: 1.7;
+        white-space: nowrap;
+    }
+
+    /* これまで / これから の対比 */
+    .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); border: 1px solid var(--border); margin: 18px 0 20px; }
+    .compare > div { background: var(--surface); padding: 18px 20px; min-width: 0; }
+    .compare .tag {
+        display: block;
+        margin-bottom: 10px;
+        font-family: var(--garamond);
+        font-size: 11px;
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+    }
+    .compare .before .tag { color: var(--muted); }
+    .compare .after .tag { color: var(--navy); }
+    .compare p { font-size: 14.5px; line-height: 1.85; }
+    .compare .after { box-shadow: inset 3px 0 0 var(--gold); }
+
+    /* 画面・帳票の見え方サンプル */
+    .specimen {
+        margin: 18px 0 20px;
+        padding: 20px 22px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        font-size: 13.5px;
+        line-height: 2;
+        letter-spacing: 0.02em;
+        overflow-x: auto;
+    }
+    .specimen .cap {
+        display: block;
+        margin-bottom: 12px;
+        font-family: var(--garamond);
+        font-size: 11px;
+        letter-spacing: 0.28em;
+        text-transform: uppercase;
+        color: var(--gold-soft);
+    }
+    .specimen .dim { color: var(--muted); }
+
+    /* 操作ボタン列のサンプル */
+    .flow { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; white-space: nowrap; }
+    .flow .btn { padding: 3px 12px; border: 1px solid var(--navy); color: var(--navy); font-size: 13px; letter-spacing: 0.1em; }
+    .flow .btn.gold { border-color: var(--gold); background: var(--gold); color: #1a1a1a; }
+    .flow .btn.new { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--crimson); }
+    .flow .arrow { color: var(--muted); font-size: 12px; }
+
+
+    /* 画面写真。実際の画面を撮ったもの（名前はすべて架空） */
+    figure.shot { margin: 20px 0 22px; }
+    figure.shot img { display: block; max-width: 100%; height: auto; border: 1px solid var(--border); box-shadow: 0 2px 10px rgba(2, 14, 112, 0.08); background: #fff; }
+    figure.shot figcaption { margin-top: 8px; font-size: 13px; color: var(--muted); letter-spacing: 0.06em; }
+    .shot-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 20px 0 22px; }
+    .shot-pair figure.shot { margin: 0; }
+    @media (max-width: 560px) { .shot-pair { grid-template-columns: 1fr; } }
+
+    table { width: 100%; border-collapse: collapse; margin: 16px 0 20px; font-size: 14px; }
+    caption { text-align: left; padding-bottom: 9px; font-size: 13px; color: var(--muted); letter-spacing: 0.08em; }
+    th, td { padding: 9px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; letter-spacing: 0.03em; }
+    th { font-weight: 600; font-size: 12.5px; letter-spacing: 0.12em; color: var(--gold-soft); border-bottom-color: var(--rule); }
+    .table-wrap { overflow-x: auto; }
+
+    /* 対応が必要な項目 */
+    .action { margin-top: 52px; padding: 26px 28px; background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--crimson); }
+    .action h2 { border-left: none; padding-left: 0; color: var(--crimson); }
+    .action .sub { margin-left: 0; }
+
+    .note { margin-top: 22px; padding-top: 18px; border-top: 1px dotted var(--rule); font-size: 14px; color: var(--muted); }
+
+    footer { margin-top: 56px; padding-top: 22px; border-top: 1px solid var(--rule); font-size: 12.5px; color: var(--muted); letter-spacing: 0.08em; }
+
+    @media (max-width: 560px) {
+        .compare { grid-template-columns: 1fr; }
+        .specimen { font-size: 12.5px; padding: 16px; }
+        .action { padding: 22px 18px; }
+    }
+
+    /* ---- 今回の追加: 大きな注意枠 ---- */
+    .alert-big {
+        margin-top: 28px;
+        padding: 30px 30px 28px;
+        background: #fff6f4;
+        border: 3px solid var(--crimson);
+        box-shadow: 0 4px 16px rgba(154, 31, 40, 0.12);
+    }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .alert-big { background: #2a1517; } }
+    .alert-big .alert-label {
+        display: inline-block;
+        padding: 4px 14px;
+        background: var(--crimson);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0.3em;
+    }
+    .alert-big .alert-title {
+        margin: 14px 0 18px;
+        font-size: clamp(22px, 4.6vw, 30px);
+        font-weight: 700;
+        line-height: 1.5;
+        letter-spacing: 0.06em;
+        color: var(--crimson);
+        text-wrap: balance;
+    }
+    .alert-big ol { margin: 0; padding-left: 1.6em; display: grid; gap: 14px; }
+    .alert-big ol li { margin: 0; font-size: 17px; line-height: 1.85; }
+    .alert-big ol li b { color: var(--crimson); }
+    .alert-big ol li small { display: block; font-size: 14px; color: var(--muted); line-height: 1.8; }
+
+    /* 印刷手順を大きめに */
+    ol.steps.big li { font-size: 16.5px; }
+    ol.steps.big li::before { font-size: 22px; color: var(--navy); }
+
+    /* 供花一覧の「領収書の承認」欄の見本 */
+    .mini-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0 0; }
+    .mini-table th, .mini-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    .mini-table th { color: var(--navy); font-size: 12px; background: rgba(196, 174, 106, 0.1); }
+    .mini-table .ok { color: var(--gold-soft); font-weight: 600; }
+    .mini-table .ng { color: var(--crimson); font-weight: 600; }
+    .mini-btn { display: inline-block; padding: 1px 10px; border: 1px solid var(--navy); font-size: 12px; letter-spacing: 0.1em; }
+    .mini-btn.fill { background: var(--navy); color: #fff; }
+    .mini-btn.hl { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--crimson); }
+
+    /* 領収書の見本（白い紙） */
+    .paper { background: #fff; color: #1a1a1a; border: 1px solid #999; padding: 14px; display: grid; gap: 12px; }
+    .rc { border: 1px solid #555; border-radius: 6px; padding: 10px 14px; font-size: 11.5px; line-height: 1.5; }
+    .rc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .rc-title { font-weight: 700; font-size: 15px; letter-spacing: 0.6em; border-bottom: 2px solid #1a1a1a; display: inline-block; }
+    .rc-to { border-bottom: 1px solid #1a1a1a; display: flex; justify-content: space-between; width: 220px; margin-top: 6px; font-size: 13px; }
+    .rc-amt { border: 1px solid #1a1a1a; border-radius: 3px; width: 220px; margin-top: 4px; padding: 2px 8px; display: flex; justify-content: space-between; font-weight: 700; }
+    .rc-co { text-align: right; font-size: 10.5px; position: relative; padding-right: 26px; }
+    .rc-co .co-name { font-size: 14px; }
+    .hanko-sq { position: absolute; right: 0; top: 14px; width: 24px; height: 24px; border: 1.5px solid #c0262d; color: #c0262d; font-size: 7px; line-height: 1.1; display: flex; align-items: center; justify-content: center; text-align: center; }
+    .rc-body { display: grid; grid-template-columns: 7fr 3fr; margin-top: 8px; }
+    .rc-body table { margin: 0; font-size: 10.5px; }
+    .rc-body td { padding: 1px 6px; border: 1px solid #1a1a1a; }
+    .rc-side { border: 1px solid #1a1a1a; border-left: 0; display: flex; flex-direction: column; font-size: 10.5px; }
+    .rc-side .bk { flex: 1; padding: 1px 6px; }
+    .stamps { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid #1a1a1a; }
+    .stamps span { text-align: center; font-size: 9px; border-right: 1px solid #1a1a1a; white-space: nowrap; }
+    .stamps span:nth-child(3n) { border-right: 0; }
+    .stamps .h { border-bottom: 1px solid #1a1a1a; }
+    .stamps .c { height: 30px; display: flex; align-items: center; justify-content: center; }
+    .seal-round { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid #c0262d; color: #c0262d; font-size: 8px; display: inline-flex; align-items: center; justify-content: center; writing-mode: vertical-rl; }
+    .rc-foot { display: flex; justify-content: space-between; margin-top: 4px; }
+    .rc-foot .no { border-bottom: 1px solid #1a1a1a; padding: 0 12px; }
+    .cut { text-align: center; color: #888; font-size: 11px; border-top: 1px dashed #aaa; padding-top: 2px; }
+    .mark { outline: 2px solid var(--crimson); outline-offset: 2px; }
+    .legend { display: grid; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 14px; }
+    .legend li::before { content: "■ "; color: var(--crimson); }
+
+    @media print {
+        body { background: #fff; }
+        .alert-big, .specimen, .action, ol.steps li, tr { break-inside: avoid; }
+        h2, h3 { break-after: avoid; }
+        .page-start { break-before: page; margin-top: 0; }
+    }
+</style>
+
+<header class="masthead">
+    <span class="eyebrow">Release Notes</span>
+    <h1>供花の領収書に承認印と社判、1ページに2枚の印刷ほか</h1>
+    <div class="meta">
+        <span>玉泉院 葬儀業務システム</span>
+        <span class="num">2026年12月17日</span>
+    </div>
+</header>
+
+
+
+<div class="alert-big">
+    <span class="alert-label">重要</span>
+    <p class="alert-title">供花の領収書は、承認しないと印刷できなくなりました</p>
+    <ol>
+        <li>
+            <b>これまでに領収済みにした供花も、すべて「未承認」から始まります。</b>
+            <small>今日以降に領収書を印刷するときは、先に承認が必要です。承認していない領収書は、一括印刷を押しても<strong>何も言わずに抜けて</strong>印刷されません。印刷した枚数が足りているか確かめてください。</small>
+        </li>
+        <li>
+            <b>承認できるのは「事務員」と「決裁者」だけです。</b>
+            <small>担当者・経理の方の画面では、承認ボタンは押せない状態で表示されます。</small>
+        </li>
+        <li>
+            <b>次のときは承認が外れます。もう一度承認してください。</b>
+            <small>・領収済みのまま<strong>領収№を変えた</strong>とき<br>・承認したあとで、<strong>同じ領収書に載る供花をあとから領収済みにした</strong>とき（その1枚がまとめて未承認に戻ります）<br>・領収済みのチェックを外した（入金を取り消した）とき</small>
+        </li>
+        <li>
+            <b>承認する方の印影を、ユーザー管理で登録しておいてください。</b>
+            <small>印影を登録していない人が承認すると、取扱者印には印影の代わりに名前が文字で入ります。ご葬儀の領収書で登録済みの方は、そのまま使えます。</small>
+        </li>
+    </ol>
+</div>
+
+<p class="lede">
+    供花の確認書へのご回答に沿って、供花の領収書を作り直しました。
+    領収書は<strong>事務員・決裁者が1枚ずつ承認してから印刷する</strong>形になり、取扱者印に承認した人の電子印、社名の所に社判が入ります。
+    用紙1枚に2枚ずつ印刷します。
+    あわせて、喪家預けの供花をご葬儀の請求書の「生花代」に自動で入れるようにし、生花の請求書にはお客様番号を自動で入れるようにしました。
+</p>
+
+<section>
+    <h2>供花の領収書を印刷するまで</h2>
+    <p class="sub">案件の「供花一覧」</p>
+
+    <ol class="steps big">
+        <li><span>供花を登録し、代金を受け取ったら <span class="ui">領収済み</span> にチェックを付けて保存します。領収書の番号があれば <span class="ui">領収№</span> も入れます（これまでどおり）。</span></li>
+        <li><span>供花一覧の上にある <strong>「領収書の承認」</strong> の欄を見ます。印刷する領収書が<strong>1枚ずつ</strong>並び、まだ承認していないものは <span style="color: var(--crimson); font-weight: 600;">未承認</span> と出ています。</span></li>
+        <li><span>事務員・決裁者の方が、印刷する領収書の行の <span class="ui">領収書承認</span> を押します。<strong>「承認済（承認した人の名前）」</strong> に変わります。</span></li>
+        <li><span>画面右上の <span class="ui">領収書一括印刷</span> を押します。<strong>承認済みの領収書だけ</strong>が、用紙1枚に2枚ずつ並んだPDFで開きます。</span></li>
+        <li><span>印刷して、用紙を<strong>真ん中で半分に切ります</strong>。下の1枚はいつも用紙の真ん中から始まるので、どのページも同じ位置で切れます。</span></li>
+    </ol>
+
+    <div class="specimen">
+        <span class="cap">供花一覧「領収書の承認」の欄（見本・名前は架空）</span>
+        <table class="mini-table">
+            <thead>
+                <tr><th>宛名</th><th>領収№</th><th>供花</th><th>金額（税込）</th><th>承認</th><th></th></tr>
+            </thead>
+            <tbody>
+                <tr><td>株式会社見本商事</td><td>000123</td><td>2件</td><td>¥36,300</td><td class="ok">承認済（照屋）</td><td><span class="mini-btn">承認取消</span></td></tr>
+                <tr><td>見本 太郎</td><td>000124</td><td>1件</td><td>¥16,500</td><td class="ng">未承認</td><td><span class="mini-btn fill hl">領収書承認</span></td></tr>
+                <tr><td>親族一同</td><td>-</td><td>1件</td><td>¥22,000</td><td class="ng">未承認</td><td><span class="mini-btn fill">領収書承認</span></td></tr>
+            </tbody>
+        </table>
+        <p class="dim" style="margin: 10px 0 0; font-size: 12.5px;">この状態で一括印刷すると、印刷されるのは「株式会社見本商事」の1枚だけです。赤枠のボタンを押すと「見本 太郎」も印刷に出るようになります。</p>
+    </div>
+
+    <h3>こんなときは</h3>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>こんなとき</th><th>理由と対処</th></tr>
+            </thead>
+            <tbody>
+                <tr><td><span class="ui">領収書一括印刷</span> が灰色で押せない</td><td>承認済みの領収書が1枚もありません。「領収書の承認」の欄で承認してください</td></tr>
+                <tr><td><span class="ui">領収書承認</span> が押せない</td><td>事務員・決裁者でない方の画面です。事務員・決裁者の方に承認を頼んでください</td></tr>
+                <tr><td>印刷したら枚数が足りない</td><td>未承認の領収書は印刷に出ません。「領収書の承認」の欄に <span style="color: var(--crimson); font-weight: 600;">未承認</span> が残っていないか確かめてください</td></tr>
+                <tr><td>承認を取り消したい</td><td>その行の <span class="ui">承認取消</span> を押し、確認で「OK」を押します。取扱者印の印影が消え、承認し直すまで印刷に出ません</td></tr>
+                <tr><td>「領収書の承認」の欄が出ていない</td><td>領収済みの供花がまだありません</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="page-start">
+    <h2>供花の領収書の見た目</h2>
+    <p class="sub">供花一覧の「領収書一括印刷」</p>
+
+    <div class="specimen">
+        <span class="cap">用紙1枚（A4）に2枚。見本・名前は架空</span>
+        <div class="paper">
+            <div class="rc">
+                <div class="rc-top">
+                    <div>
+                        <span class="rc-title">領収証</span>
+                        <div class="rc-to"><span>株式会社見本商事</span><span>様</span></div>
+                        <div class="rc-amt"><span>金額</span><span>¥36,300 −</span></div>
+                    </div>
+                    <div class="rc-co">令和8年12月17日<br>株式会社 日本フェニックス<br><span class="co-name">総合葬祭 沖縄 玉泉院</span><span class="hanko-sq mark">社判</span><br>沖縄県浦添市勢理客3-11-2</div>
+                </div>
+                <div class="rc-body">
+                    <table>
+                        <tr><td>見本家　供花代として</td><td>1</td><td>¥15,000</td></tr>
+                        <tr><td>見本家　供花代として</td><td>1</td><td>¥18,000</td></tr>
+                        <tr><td>小計 ／ 消費税10% ／ 合計</td><td></td><td>¥36,300</td></tr>
+                    </table>
+                    <div class="rc-side">
+                        <div class="bk">備考</div>
+                        <div class="stamps mark">
+                            <span class="h">承認印</span><span class="h">主帳印</span><span class="h">取扱者印</span>
+                            <span class="c"></span><span class="c"></span><span class="c"><span class="seal-round">照屋</span></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="rc-foot"><span>上記金額正に領収致しました。</span><span class="no mark">No. 000123</span></div>
+            </div>
+            <div class="cut">― ― ― ここで切る（用紙の真ん中） ― ― ―</div>
+            <div class="rc" style="opacity: 0.55;">
+                <div class="rc-top"><div><span class="rc-title">領収証</span><div class="rc-to"><span>見本 太郎</span><span>様</span></div></div><div class="rc-co">（2枚目）</div></div>
+            </div>
+        </div>
+        <ul class="legend">
+            <li>社名の所に<strong>社判</strong>（会社設定で登録した角印）。ご葬儀の領収書と同じ位置です</li>
+            <li>備考欄の下に<strong>承認印・主帳印・取扱者印</strong>の押印欄。<strong>取扱者印</strong>に承認した人の電子印が入ります。承認印・主帳印は空欄で、紙に手で押します</li>
+            <li>領収№を入れた領収書は、<strong>右下に「No. 000123」</strong>と番号が出ます</li>
+        </ul>
+    </div>
+
+    <ul>
+        <li><strong>用紙1枚に2枚ずつ</strong>、承認済みの領収書を順番に並べます。枚数が奇数のときは、最後のページは上半分の1枚だけです</li>
+        <li>領収№が違う供花は、同じ請求先でも<strong>別々の領収書</strong>になります。領収№が空欄の供花は、これまでどおり請求先ごとに1枚にまとまります</li>
+        <li>下の文言を「上記金額正にお引き渡しいたしました。」から<strong>「上記金額正に領収致しました。」</strong>に変えました</li>
+        <li>喪家預けの供花も、領収済みにして承認すれば、これまでどおり供花の領収書に載ります</li>
+        <li>1枚の領収書に供花が9件以上載るときは、半分に収まらないため、その1枚だけで用紙1枚を使います</li>
+    </ul>
+</section>
+
+<section>
+    <h2>喪家預けの供花を、ご葬儀の請求書の「生花代」に自動で</h2>
+    <p class="sub">請求書の編集画面「その他」／ 請求書PDFの備考欄</p>
+
+    <div class="compare">
+        <div class="before">
+            <span class="tag">これまで</span>
+            <p>「生花代」は担当者が金額を手で入れていました。喪家預けの供花はどの請求書にも載っていませんでした。</p>
+        </div>
+        <div class="after">
+            <span class="tag">これから</span>
+            <p>生花代が<strong>空欄のときは、喪家預けの供花の合計（税込）</strong>が請求書PDFの「生花代」と「支払合計」に自動で入ります。</p>
+        </div>
+    </div>
+
+    <ul>
+        <li>請求書の編集画面では、生花代の欄の下に「喪家預けの供花の合計: ○円（生花代が未入力なら、この金額を請求書に出します）」と出ます</li>
+        <li>手で金額を入れた場合は、<strong>入れた金額が優先</strong>です。供花の合計と違うときは「生花代が喪家預けの供花の合計 ○円と違います」と注意が出ます（保存はできます）。自動に戻すときは欄を空にしてください</li>
+        <li>供花は1件ごとに消費税を足してから合計します（供花の領収書の金額と1円単位でそろいます）</li>
+        <li>喪家預けの供花が無い案件は、これまでどおり生花代は空欄です</li>
+    </ul>
+</section>
+
+<section>
+    <h2>生花の請求書のお客様番号を自動で</h2>
+    <p class="sub">供花一覧の「請求書一括印刷」</p>
+    <p>
+        請求書の「＊振込名義人欄　前にお客様番号（　）」に、<strong>受付No.の月と連番から作った番号</strong>を自動で入れます。
+        たとえば受付No. 202612013 なら、お客様番号は <strong>1213</strong> です。
+        受付No.がまだ無い案件（本見積の前など）は空欄のままです。
+    </p>
+</section>
+
+<div class="action">
+    <h2>リリース後にお願いしたいこと</h2>
+    <p class="sub">供花の領収書の承認</p>
+    <ul>
+        <li>領収書を印刷する予定の案件は、事務員・決裁者の方が「領収書の承認」で承認してから印刷してください（上の「重要」の1）</li>
+        <li>承認する方の印影が未登録でしたら、ユーザー管理で登録してください</li>
+    </ul>
+</div>
+
+<footer>
+    玉泉院 葬儀業務システム ／ 2026年12月17日 ／ 供花の領収書の承認印・社判・2枚印刷、生花代の自動入力、お客様番号
+</footer>
