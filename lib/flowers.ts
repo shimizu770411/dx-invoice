@@ -34,6 +34,9 @@ export interface Flower {
     isPaid?: boolean
     paidAt?: string | null
     receiptNo?: string | null
+    // 領収書を承認した人と日時（入金済みのときだけ。取扱者印に印影を出す。lib/flowerReceiptApproval.ts）
+    receiptApprovedBy?: { name: string; sealImageUrl?: string | null } | null
+    receiptApprovedAt?: string | null
 }
 
 // 供花一覧（請求先でまとめない。登録順）

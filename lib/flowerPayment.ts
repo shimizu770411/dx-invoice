@@ -13,19 +13,39 @@ export const LATEST_FLOWER_PAYMENT_INCLUDE = {
         where: { targetType: 'FLOWER' },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take: 1,
+        // 領収書を承認した人（取扱者印に印影を出す。lib/flowerReceiptApproval.ts）
+        include: { receiptApprovedBy: { select: { name: true, sealImageUrl: true } } },
     },
 } satisfies Prisma.FlowerInclude
 
-type LatestPayment = { status: string; paidAt: Date; receiptNo?: string | null }
+type ApprovedBy = { name: string; sealImageUrl: string | null }
+
+type LatestPayment = {
+    status: string
+    paidAt: Date
+    receiptNo?: string | null
+    receiptApprovedAt?: Date | null
+    receiptApprovedBy?: ApprovedBy | null
+}
 
 export function toFlowerPaymentState(payments: LatestPayment[] | undefined): {
     isPaid: boolean
     paidAt: Date | null
     receiptNo: string | null
+    receiptApprovedBy: ApprovedBy | null
+    receiptApprovedAt: Date | null
 } {
     const latest = payments?.[0]
     const isPaid = latest?.status === 'PAID'
-    return { isPaid, paidAt: isPaid ? latest!.paidAt : null, receiptNo: isPaid ? (latest!.receiptNo ?? null) : null }
+    // 承認は入金済みのときだけ意味を持つ（入金を取り消すと取消の記録が最新になり、承認も外れる）
+    const approvedBy = isPaid ? (latest!.receiptApprovedBy ?? null) : null
+    return {
+        isPaid,
+        paidAt: isPaid ? latest!.paidAt : null,
+        receiptNo: isPaid ? (latest!.receiptNo ?? null) : null,
+        receiptApprovedBy: approvedBy,
+        receiptApprovedAt: approvedBy ? (latest!.receiptApprovedAt ?? null) : null,
+    }
 }
 
 /** 供花の最新の入金記録（無ければ null） */

@@ -2,7 +2,7 @@
 // - 請求先（宛名・住所）は振込のときだけ必須。画面を通さないAPI呼び出しでも断る
 // - 領収済みで登録すると入金記録（税込額・領収№）ができ、入金済みのまま保存しても金額などは変わらず領収№だけ変わる
 // - 領収済みを外して保存すると入金が取り消され、項目が更新される
-// - 請求書PDFには振込の供花だけ、領収書PDFには入金済みの供花が支払い方法に関係なく載る
+// - 請求書PDFには振込の供花だけ、領収書PDFには入金済み（承認済み）の供花が支払い方法に関係なく載る
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Page } from 'puppeteer-core'
 import { prisma } from '@/lib/prisma'
@@ -136,11 +136,20 @@ describe('供花の新規登録（支払い方法・領収済み）', () => {
         expect((await prisma.flower.findUniqueOrThrow({ where: { id: BigInt(flowerId) } })).amount).toBe(30000)
     })
 
-    it('請求書PDFには振込の供花だけ、領収書PDFには入金済みの供花が支払い方法に関係なく載る', async () => {
+    it('請求書PDFには振込の供花だけ、領収書PDFには入金済み（承認済み）の供花が支払い方法に関係なく載る', async () => {
         await gotoAndSettle(page, `/pdf/flower-invoice/${customerId}`)
         const invoiceText = await pageText(page)
         expect(invoiceText, '振込の請求先').toContain('株式会社テスト')
         expect(invoiceText, '式場支払いは請求書に載らない').not.toContain('親族一同')
+
+        // 領収書は承認するまで出ない（承認の確認は flower-receipt-approval.e2e.ts）。ここでは式場支払いの1枚を承認済みにしておく
+        const venue = await prisma.flower.findFirstOrThrow({ where: { customerId: BigInt(customerId), requesterName: '親族一同' } })
+        const venuePayment = await latestPayment(venue.id.toString())
+        const approver = await prisma.user.findFirstOrThrow({ where: { isActive: true }, orderBy: { id: 'asc' } })
+        await prisma.payment.update({
+            where: { id: venuePayment!.id },
+            data: { receiptApprovedById: approver.id, receiptApprovedAt: new Date() },
+        })
 
         await gotoAndSettle(page, `/pdf/flower/${customerId}`)
         const receiptText = await pageText(page)

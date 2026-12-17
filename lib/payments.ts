@@ -30,3 +30,9 @@ export async function setReceiptApproval(invoiceId: string, approve: boolean) {
   const response = await apiClient.post(`/payments/invoice/${invoiceId}/receipt-approval`, { approve });
   return response.data;
 }
+
+/** 供花の領収書1枚の承認（approve=true）・承認取消（false）。1枚に載る供花をまとめて渡す */
+export async function setFlowerReceiptApproval(flowerIds: string[], approve: boolean) {
+  const response = await apiClient.post(`/payments/flower-receipt-approval`, { flowerIds, approve });
+  return response.data;
+}

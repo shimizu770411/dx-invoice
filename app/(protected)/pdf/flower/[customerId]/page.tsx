@@ -11,6 +11,8 @@ import { ResetButton } from '@/components/button/ResetButton'
 import { SearchButton } from '@/components/button/SearchButton'
 import { handleLoadError, handleOperationError } from '@/lib/errorHandler'
 import { PdfCompanyProfile } from '@/app/(protected)/pdf/components/PdfCompanyProfile'
+import { PdfReceiptStampTable } from '@/app/(protected)/pdf/components/PdfReceiptStampTable'
+import { filterApprovedFlowerReceipts, getFlowerReceiptApproval } from '@/lib/flowerReceiptApproval'
 import { useDateFormat } from '@/hooks/useDateFormat'
 import { toJapanDateInputValue } from '@/lib/dateUtils'
 import { paginateFlowerReceipts, FLOWER_RECEIPT_ROWS } from '@/lib/flowerReceiptPages'
@@ -51,7 +53,8 @@ export default function FlowerPdfPage() {
                 getCustomer(customerId),
             ])
             // 領収書は入金済みの供花だけ（支払い方法は問わない）。請求先ごと・領収書No.ごとに1枚、請求先の無い供花は1件で1枚
-            setTargets(groupFlowersForReceipt(flowersData))
+            // 承認するまで発行できない（客先回答 2026-12-17）ため、承認済みの1枚だけを出す
+            setTargets(filterApprovedFlowerReceipts(groupFlowersForReceipt(flowersData)))
             setCompany(companyData)
             setCustomer(customerData)
         } catch (error) {
@@ -102,7 +105,7 @@ export default function FlowerPdfPage() {
     if (targets.length === 0) {
         return (
             <div className="p-8">
-                <p className="mb-4 text-gray-500">入金済みの供花がありません</p>
+                <p className="mb-4 text-gray-500">承認済みの領収書がありません（供花一覧の「領収書の承認」で承認すると印刷できます）</p>
                 <ResetButton onClick={() => router.back()}>戻る</ResetButton>
             </div>
         )
@@ -192,7 +195,7 @@ export default function FlowerPdfPage() {
         const { subtotal: total, tax, totalWithTax } = calcFlowerTargetTotal(target)
         const docTitle = '領収証'
         return (
-            <div className="bg-white px-8 py-4 border border-gray-600" style={{ borderRadius: '8px' }}>
+            <div data-e2e="flower-receipt" className="bg-white px-8 py-4 border border-gray-600" style={{ borderRadius: '8px' }}>
                 {/* 2枚並べるため、表題を宛名・金額の列に、日付を会社情報の列に入れて上下を詰める */}
                 <div className="mb-2 flex items-start justify-between gap-2">
                     <div className="w-[60%]">
@@ -224,7 +227,8 @@ export default function FlowerPdfPage() {
                     {/* 日付・会社情報 */}
                     <div className="w-[40%] text-center">
                         <div className="text-right tracking-[0.4em]">{formatDate(new Date().toISOString())}</div>
-                        {company && <PdfCompanyProfile company={company} />}
+                        {/* 社名の所に社判（会社設定の角印）を重ねる（客先指示 2026-12-17。葬儀の領収書と同じ） */}
+                        {company && <PdfCompanyProfile company={company} showSeal />}
                     </div>
                 </div>
 
@@ -353,11 +357,12 @@ export default function FlowerPdfPage() {
                             </tbody>
                         </table>
                         {/* 備考: 可変エリア */}
-                        <div className="min-h-0 flex-1 overflow-hidden border border-t-0 border-black px-1 text-sm">
-                            <div>備考</div>
-                            <div className="overflow-hidden">
-                                <div className="overflow-hidden text-ellipsis whitespace-nowrap">&nbsp;</div>
+                        <div className="flex min-h-0 flex-1 flex-col overflow-hidden border border-t-0 border-black text-sm">
+                            <div className="min-h-0 flex-1 overflow-hidden px-1">
+                                <div>備考</div>
                             </div>
+                            {/* 押印欄（客先回答 2026-12-17）。取扱者印に領収書を承認した人の印影を出す */}
+                            <PdfReceiptStampTable approver={getFlowerReceiptApproval(target).approver} />
                         </div>
                     </div>
                 </div>

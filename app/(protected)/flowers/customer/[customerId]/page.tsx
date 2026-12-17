@@ -15,11 +15,21 @@ import { CaseNavBar } from '@/components/case/CaseNavBar'
 import {
     countFlowers,
     filterFlowerTargets,
+    groupFlowersForReceipt,
     listBillToOptions,
     summarizeFlowerTargets,
     type FlowerPaymentFilter,
 } from '@/lib/flowerTotals'
 import { buildFlowerLabelText, FLOWER_PAYMENT_METHOD_LABELS } from '@/lib/flowerFields'
+import { useQuery } from '@tanstack/react-query'
+import { getMe } from '@/lib/auth'
+import { canApproveReceipt } from '@/lib/paymentPermission'
+import { useFlowerReceiptApproval } from '@/hooks/usePayment'
+import { filterApprovedFlowerReceipts } from '@/lib/flowerReceiptApproval'
+import { FlowerReceiptApprovalPanel } from '../../components/FlowerReceiptApprovalPanel'
+
+// 承認済みの領収書が無いときの一括印刷ボタンの説明（承認するまで発行できない。客先回答 2026-12-17）
+const NO_APPROVED_RECEIPT_MESSAGE = '承認済みの領収書がありません。下の「領収書の承認」で承認してください'
 
 // 供花の入金状況での絞り込み（CUSTOMER INFO と一覧の間に出す）
 const PAYMENT_FILTER_OPTIONS: { value: FlowerPaymentFilter; label: string }[] = [
@@ -147,6 +157,12 @@ export default function FlowersListPage() {
         loadData()
     }, [loadData])
 
+    // 領収書の承認（事務員・決裁者だけ）。承認・取消のあとは一覧を取り直す
+    const { data: currentUser } = useQuery({ queryKey: ['me'], queryFn: getMe })
+    const canApprove = canApproveReceipt(currentUser?.role)
+    const receiptApproval = useFlowerReceiptApproval(loadData)
+    const hasApprovedReceipt = filterApprovedFlowerReceipts(groupFlowersForReceipt(flowers)).length > 0
+
     const handleDeleteFlower = async (id: string) => {
         if (!confirm('削除してもよろしいですか？')) return
         try {
@@ -191,9 +207,12 @@ export default function FlowersListPage() {
                         >
                             請求書一括印刷
                         </button>
+                        {/* 承認済みの領収書だけを印刷する。1枚も無ければ押せない */}
                         <button
-                            onClick={() => window.open(`/api/pdf/flower/${customerId}`, '_blank')}
-                            style={{ ...actionButtonStyle('gold'), padding: '10px 22px', fontSize: '15px' }}
+                            onClick={() => hasApprovedReceipt && window.open(`/api/pdf/flower/${customerId}`, '_blank')}
+                            disabled={!hasApprovedReceipt}
+                            title={hasApprovedReceipt ? undefined : NO_APPROVED_RECEIPT_MESSAGE}
+                            style={{ ...actionButtonStyle('gold', !hasApprovedReceipt), padding: '10px 22px', fontSize: '15px' }}
                         >
                             領収書一括印刷
                         </button>
@@ -209,6 +228,14 @@ export default function FlowersListPage() {
 
             {/* 顧客情報サマリー */}
             {customer && <FlowerCustomerInfo customer={customer} totals={totals} />}
+
+            {/* 領収書の承認（領収書1枚ごと） */}
+            <FlowerReceiptApprovalPanel
+                flowers={flowers}
+                canApprove={canApprove}
+                isPending={receiptApproval.isPending}
+                onToggle={(flowerIds, isApproved) => void receiptApproval.toggle(flowerIds, isApproved)}
+            />
 
             {/* 入金状況での絞り込み（案件一覧のクイックフィルターと同じ見た目） */}
             {flowers.length > 0 && (
