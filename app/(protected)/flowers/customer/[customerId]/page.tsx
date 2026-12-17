@@ -30,6 +30,8 @@ import { FlowerReceiptApprovalPanel } from '../../components/FlowerReceiptApprov
 
 // 承認済みの領収書が無いときの一括印刷ボタンの説明（承認するまで発行できない。客先回答 2026-12-17）
 const NO_APPROVED_RECEIPT_MESSAGE = '承認済みの領収書がありません。下の「領収書の承認」で承認してください'
+// 供花が1件も無いときの供花一覧印刷ボタンの説明
+const NO_FLOWER_MESSAGE = '供花が登録されていません'
 
 // 供花の入金状況での絞り込み（CUSTOMER INFO と一覧の間に出す）
 const PAYMENT_FILTER_OPTIONS: { value: FlowerPaymentFilter; label: string }[] = [
@@ -162,6 +164,7 @@ export default function FlowersListPage() {
     const canApprove = canApproveReceipt(currentUser?.role)
     const receiptApproval = useFlowerReceiptApproval(loadData)
     const hasApprovedReceipt = filterApprovedFlowerReceipts(groupFlowersForReceipt(flowers)).length > 0
+    const hasFlowers = flowers.length > 0
 
     const handleDeleteFlower = async (id: string) => {
         if (!confirm('削除してもよろしいですか？')) return
@@ -200,6 +203,15 @@ export default function FlowersListPage() {
                 title="供花一覧"
                 actions={
                     <>
+                        {/* 登録済みの供花をすべて一覧にする（紙の一覧表と同じ形。入金・承認の状態は問わない） */}
+                        <button
+                            onClick={() => hasFlowers && window.open(`/api/pdf/flower-list/${customerId}`, '_blank')}
+                            disabled={!hasFlowers}
+                            title={hasFlowers ? undefined : NO_FLOWER_MESSAGE}
+                            style={{ ...actionButtonStyle('accent', !hasFlowers), padding: '10px 22px', fontSize: '15px' }}
+                        >
+                            供花一覧印刷
+                        </button>
                         {/* 請求書は振込の供花だけ */}
                         <button
                             onClick={() => window.open(`/api/pdf/flower-invoice/${customerId}`, '_blank')}

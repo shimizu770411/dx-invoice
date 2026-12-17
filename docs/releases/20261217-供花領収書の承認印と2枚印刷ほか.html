@@ -279,7 +279,8 @@
     .rc { border: 1px solid #555; border-radius: 6px; padding: 10px 14px; font-size: 11.5px; line-height: 1.5; }
     .rc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
     .rc-title { font-weight: 700; font-size: 15px; letter-spacing: 0.6em; border-bottom: 2px solid #1a1a1a; display: inline-block; }
-    .rc-to { border-bottom: 1px solid #1a1a1a; display: flex; justify-content: space-between; width: 220px; margin-top: 6px; font-size: 13px; }
+    .rc-to { border-bottom: 1px solid #1a1a1a; display: grid; grid-template-columns: 1fr auto 1fr; width: 220px; margin-top: 6px; font-size: 13px; }
+    .rc-to > span:last-child { justify-self: end; }
     .rc-amt { border: 1px solid #1a1a1a; border-radius: 3px; width: 220px; margin-top: 4px; padding: 2px 8px; display: flex; justify-content: space-between; font-weight: 700; }
     .rc-co { text-align: right; font-size: 10.5px; position: relative; padding-right: 26px; }
     .rc-co .co-name { font-size: 14px; }
@@ -302,11 +303,27 @@
     .legend { display: grid; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 14px; }
     .legend li::before { content: "■ "; color: var(--crimson); }
 
+    /* 供花一覧の印刷の見本（手書きの一覧表と同じ形） */
+    .list-paper { background: #fff; color: #1a1a1a; border: 1px solid #999; padding: 14px 16px; font-size: 11.5px; line-height: 1.5; }
+    .list-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 6px; }
+    .list-head .u { border-bottom: 1px solid #1a1a1a; padding: 0 4px; }
+    .list-head .deceased { font-size: 15px; }
+    .list-paper table { margin: 0; font-size: 11px; border: 2px solid #1a1a1a; }
+    .list-paper th, .list-paper td { padding: 1px 6px; border: 1px solid #1a1a1a; color: #1a1a1a; font-weight: 400; letter-spacing: 0.02em; white-space: nowrap; }
+    .list-paper th { text-align: center; font-size: 11px; }
+    .list-paper td.c { text-align: center; }
+    .list-paper td.r { text-align: right; }
+    .list-paper .paid { display: flex; justify-content: space-between; gap: 8px; }
+    .list-foot { display: flex; justify-content: space-between; margin-top: 6px; font-size: 13px; }
+    .list-foot span { border-bottom: 3px double #1a1a1a; padding: 0 6px; }
+
     @media print {
         body { background: #fff; }
-        .alert-big, .specimen, .action, ol.steps li, tr { break-inside: avoid; }
-        h2, h3 { break-after: avoid; }
+        .alert-big, .specimen, .action, .compare, ol.steps li, tr { break-inside: avoid; }
+        h2, h3, .sub { break-after: avoid; }
         .page-start { break-before: page; margin-top: 0; }
+        .action { margin-top: 36px; }
+        footer { margin-top: 20px; padding-top: 12px; break-before: avoid; }
     }
 </style>
 
@@ -347,7 +364,8 @@
 <p class="lede">
     供花の確認書へのご回答に沿って、供花の領収書を作り直しました。
     領収書は<strong>事務員・決裁者が1枚ずつ承認してから印刷する</strong>形になり、取扱者印に承認した人の電子印、社名の所に社判が入ります。
-    用紙1枚に2枚ずつ印刷します。
+    用紙1枚に2枚ずつ印刷します。宛名は下線の中央に出します。
+    また、登録した供花を<strong>手書きの一覧表と同じ形で印刷</strong>できるようにし、供花ごとに<strong>種類</strong>（生花・花輪など）を入れられるようにしました。
     あわせて、喪家預けの供花をご葬儀の請求書の「生花代」に自動で入れるようにし、生花の請求書にはお客様番号を自動で入れるようにしました。
 </p>
 
@@ -406,7 +424,7 @@
                 <div class="rc-top">
                     <div>
                         <span class="rc-title">領収証</span>
-                        <div class="rc-to"><span>株式会社見本商事</span><span>様</span></div>
+                        <div class="rc-to mark"><span></span><span>株式会社見本商事</span><span>様</span></div>
                         <div class="rc-amt"><span>金額</span><span>¥36,300 −</span></div>
                     </div>
                     <div class="rc-co">令和8年12月17日<br>株式会社 日本フェニックス<br><span class="co-name">総合葬祭 沖縄 玉泉院</span><span class="hanko-sq mark">社判</span><br>沖縄県浦添市勢理客3-11-2</div>
@@ -429,10 +447,11 @@
             </div>
             <div class="cut">― ― ― ここで切る（用紙の真ん中） ― ― ―</div>
             <div class="rc" style="opacity: 0.55;">
-                <div class="rc-top"><div><span class="rc-title">領収証</span><div class="rc-to"><span>見本 太郎</span><span>様</span></div></div><div class="rc-co">（2枚目）</div></div>
+                <div class="rc-top"><div><span class="rc-title">領収証</span><div class="rc-to"><span></span><span>見本 太郎</span><span>様</span></div></div><div class="rc-co">（2枚目）</div></div>
             </div>
         </div>
         <ul class="legend">
+            <li><strong>宛名</strong>は下線の<strong>中央</strong>に出します（これまでは左寄せ）。ご葬儀の領収書と同じです</li>
             <li>社名の所に<strong>社判</strong>（会社設定で登録した角印）。ご葬儀の領収書と同じ位置です</li>
             <li>備考欄の下に<strong>承認印・主帳印・取扱者印</strong>の押印欄。<strong>取扱者印</strong>に承認した人の電子印が入ります。承認印・主帳印は空欄で、紙に手で押します</li>
             <li>領収№を入れた領収書は、<strong>右下に「No. 000123」</strong>と番号が出ます</li>
@@ -445,6 +464,86 @@
         <li>下の文言を「上記金額正にお引き渡しいたしました。」から<strong>「上記金額正に領収致しました。」</strong>に変えました</li>
         <li>喪家預けの供花も、領収済みにして承認すれば、これまでどおり供花の領収書に載ります</li>
         <li>1枚の領収書に供花が9件以上載るときは、半分に収まらないため、その1枚だけで用紙1枚を使います</li>
+    </ul>
+</section>
+
+<section>
+    <h2>供花一覧を印刷できるように</h2>
+    <p class="sub">供花一覧の「供花一覧印刷」</p>
+
+    <p>これまで手書きしていた供花の一覧表と同じ形で、<strong>案件に登録した供花をすべて</strong>印刷できます。入金・承認の状態に関係なく、登録されていれば一覧に載ります。</p>
+
+    <div class="specimen">
+        <span class="cap">供花一覧の画面右上（赤枠が新しいボタン）</span>
+        <div class="flow">
+            <span class="btn new">供花一覧印刷</span>
+            <span class="btn">請求書一括印刷</span>
+            <span class="btn gold">領収書一括印刷</span>
+            <span class="btn" style="background: var(--navy); color: #fff;">＋ 供花 新規登録</span>
+        </div>
+    </div>
+
+    <ol class="steps big">
+        <li><span>案件の供花一覧を開き、画面右上の <span class="ui">供花一覧印刷</span> を押します。</span></li>
+        <li><span>A4横の一覧表がPDFで開きます。そのまま印刷してください。</span></li>
+    </ol>
+
+    <div class="specimen">
+        <span class="cap">A4横・1ページ22行。見本・名前は架空</span>
+        <div class="list-paper">
+            <div class="list-head">
+                <span>No.1　<span class="u">日付　12月8日</span></span>
+                <span class="deceased">故　<span class="u">見本 太郎　様</span></span>
+            </div>
+            <table>
+                <thead>
+                    <tr><th></th><th>種類</th><th>金　額</th><th style="width: 100%;">供花名</th><th>集金日</th><th>備考</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td class="c">1</td><td class="c">生花</td><td class="r">22,000</td><td>見本家　見本川家</td><td><div class="paid"><span>12/9No.000123</span><span>済</span></div></td><td class="c">領収済</td></tr>
+                    <tr><td class="c">2</td><td class="c">生花</td><td class="r">16,500</td><td>見本小学校　同級生一同</td><td><div class="paid"><span></span><span>済</span></div></td><td class="c"></td></tr>
+                    <tr><td class="c">3</td><td class="c">花輪</td><td class="r">16,500</td><td>見本中学校　女子バスケ部一同</td><td><div class="paid"><span>12/10</span><span>済</span></div></td><td class="c">きよらか</td></tr>
+                    <tr><td class="c">4</td><td class="c">生花</td><td class="r">33,000</td><td>株式会社見本商事　代表取締役　見本 一郎</td><td><div class="paid"><span></span><span>済</span></div></td><td class="c">別途請求</td></tr>
+                    <tr><td class="c">5</td><td class="c"></td><td class="r"></td><td></td><td><div class="paid"><span></span><span>済</span></div></td><td></td></tr>
+                    <tr><td class="c" colspan="6" style="text-align: center; color: #888;">（22行目まで続く）</td></tr>
+                </tbody>
+            </table>
+            <div class="list-foot">
+                <span>合計　¥88,000（税抜き）</span>
+                <span>税込 計　¥96,800</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>欄</th><th>出る内容</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>日付</td><td>告別式日。告別式日が未入力の案件は空欄</td></tr>
+                <tr><td>種類</td><td>供花ごとに入れた種類（下記）。空いている行は空欄</td></tr>
+                <tr><td>金額</td><td>税抜の金額</td></tr>
+                <tr><td>供花名</td><td>名札（連名も1行につなげて出します。長いときは文字を小さくして1行に収めます）</td></tr>
+                <tr><td>集金日</td><td>領収済みの供花は「入金日No.領収№」。右端の「済」はどの行にも印字します</td></tr>
+                <tr><td>備考</td><td>振込は「別途請求」、きよらかは「きよらか」、喪家預けは「喪家預け」、式場支払いは領収済みなら「領収済」（まだなら空欄）</td></tr>
+                <tr><td>合計・税込計</td><td>最後のページの下に、全部の供花の税抜の合計と税込の計。税抜の合計は、供花一覧の画面上部の「請求額合計（税抜）」と同じです</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <ul>
+        <li>1ページは<strong>22行</strong>です（手書きの用紙は20行ですが、用紙に余裕があるので2行増やしました）。23件目からは2ページ目（No.2）に続き、番号は通しで振ります</li>
+        <li>左で綴じられるよう、<strong>左側の余白を広め</strong>（5mm増し）にしています</li>
+        <li>供花が1件も登録されていない案件では、<span class="ui">供花一覧印刷</span> は押せません</li>
+    </ul>
+
+    <h3>供花の登録画面に「種類」の欄を追加</h3>
+    <ul>
+        <li>名札の下に <span class="ui">種類</span> の欄があります。最初から「生花」が入っているので、生花ならそのままで構いません。花輪などのときは書き換えてください（20文字まで）</li>
+        <li>空欄のまま保存すると「生花」になります</li>
+        <li><strong>これまでに登録した供花は、すべて「生花」</strong>になっています。生花以外のものがあれば、編集で直してください</li>
+        <li>種類は金額や領収書に関係しないので、<strong>領収済みの供花でも直せます</strong>（直しても入金は取り消されません）</li>
     </ul>
 </section>
 
@@ -483,13 +582,14 @@
 
 <div class="action">
     <h2>リリース後にお願いしたいこと</h2>
-    <p class="sub">供花の領収書の承認</p>
+    <p class="sub">供花の領収書の承認・供花の種類</p>
     <ul>
         <li>領収書を印刷する予定の案件は、事務員・決裁者の方が「領収書の承認」で承認してから印刷してください（上の「重要」の1）</li>
         <li>承認する方の印影が未登録でしたら、ユーザー管理で登録してください</li>
+        <li>これまでに登録した供花の種類はすべて「生花」です。花輪など生花以外の供花があれば、供花の編集で種類を直してください（供花一覧の印刷に出ます）</li>
     </ul>
 </div>
 
 <footer>
-    玉泉院 葬儀業務システム ／ 2026年12月17日 ／ 供花の領収書の承認印・社判・2枚印刷、生花代の自動入力、お客様番号
+    玉泉院 葬儀業務システム ／ 2026年12月17日 ／ 供花の領収書の承認印・社判・2枚印刷・宛名の中央寄せ、供花一覧の印刷と種類、生花代の自動入力、お客様番号
 </footer>

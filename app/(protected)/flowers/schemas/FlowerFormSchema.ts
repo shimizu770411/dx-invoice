@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import {
+    FLOWER_KIND_DEFAULT,
+    FLOWER_KIND_MAX_LENGTH,
     FLOWER_LABEL_MAX_LENGTH,
     FLOWER_MIN_AMOUNT,
     FLOWER_PAYMENT_METHODS,
@@ -19,6 +21,8 @@ export const flowerFormSchema = z
             .trim()
             .min(1, '名札は必須です')
             .max(FLOWER_LABEL_MAX_LENGTH, `名札は${FLOWER_LABEL_MAX_LENGTH}文字以内で入力してください`),
+        // 種類（生花・花輪など）。空欄で保存すると生花になる
+        kind: z.string().max(FLOWER_KIND_MAX_LENGTH, `種類は${FLOWER_KIND_MAX_LENGTH}文字以内で入力してください`),
         paymentMethod: z.enum(FLOWER_PAYMENT_METHODS, { errorMap: () => ({ message: '支払い方法を選択してください' }) }),
         billToName: z.string(),
         billToAddress: z.string(),
@@ -45,6 +49,7 @@ export type FlowerFormData = z.infer<typeof flowerFormSchema>
 export const DEFAULT_FORM_VALUES: FlowerFormData = {
     flowerBillingTargetId: '',
     labelName: '',
+    kind: FLOWER_KIND_DEFAULT,
     paymentMethod: INVOICED_PAYMENT_METHOD,
     billToName: '',
     billToAddress: '',

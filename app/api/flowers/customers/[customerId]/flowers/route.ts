@@ -70,6 +70,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ cust
                     billToTel: input.billToTel,
                     amount: input.amount,
                     paymentMethod: input.paymentMethod,
+                    kind: input.kind,
                 },
             })
             const targetId = await relinkFlowerBillingTarget(tx, {

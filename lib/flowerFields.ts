@@ -48,6 +48,10 @@ export function buildFlowerLabelText(flower: LabelSource): string {
     return [label, joint].filter((s) => s !== '').join('\n')
 }
 
+/** 種類（生花・花輪など）。未入力なら生花（2026-12-17 客先ヒアリング）。最大文字数はDBの kind と同じ */
+export const FLOWER_KIND_DEFAULT = '生花'
+export const FLOWER_KIND_MAX_LENGTH = 20
+
 /** 金額（税抜）の下限。0円の供花は登録させない */
 export const FLOWER_MIN_AMOUNT = 1
 
@@ -62,6 +66,7 @@ export type FlowerSaveInput = {
     amount: number
     isPaid: boolean
     receiptNo: string | null
+    kind: string
 }
 
 const toNullableText = (value: unknown): string | null => {
@@ -92,6 +97,9 @@ export function parseFlowerSaveInput(data: any): { input: FlowerSaveInput } | { 
 
     if (!isValidReceiptNo(data?.receiptNo)) return { error: RECEIPT_NO_INVALID_MESSAGE }
 
+    const kind = toNullableText(data?.kind) ?? FLOWER_KIND_DEFAULT
+    if (kind.length > FLOWER_KIND_MAX_LENGTH) return { error: `種類は${FLOWER_KIND_MAX_LENGTH}文字以内で入力してください` }
+
     return {
         input: {
             labelName,
@@ -103,6 +111,7 @@ export function parseFlowerSaveInput(data: any): { input: FlowerSaveInput } | { 
             amount,
             isPaid: data?.isPaid === true,
             receiptNo: normalizeReceiptNo(data?.receiptNo),
+            kind,
         },
     }
 }

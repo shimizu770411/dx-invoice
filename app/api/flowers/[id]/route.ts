@@ -73,7 +73,8 @@ export async function PUT(request: NextRequest, props: { params: Promise<{ id: s
             const latest = await findLatestFlowerPayment(tx, flowerId)
             const wasPaid = latest?.status === 'PAID'
 
-            // 入金済みのまま: 領収№だけ変える。金額・請求先は入金額・領収書と食い違うので変えない
+            // 入金済みのまま: 領収№と種類だけ変える。金額・請求先は入金額・領収書と食い違うので変えない
+            // （種類は金額・領収書に関係しないので、入金済みでも直せる）
             if (wasPaid && input.isPaid) {
                 // 領収№が変わると別の領収書（1枚）へ移るので、領収書の承認を外す（移った先で承認し直す）
                 const receiptNoChanged = (latest!.receiptNo ?? null) !== (input.receiptNo ?? null)
@@ -83,7 +84,8 @@ export async function PUT(request: NextRequest, props: { params: Promise<{ id: s
                         ? { receiptNo: input.receiptNo, receiptApprovedById: null, receiptApprovedAt: null }
                         : { receiptNo: input.receiptNo },
                 })
-                return { flower, targetId: undefined }
+                const kept = await tx.flower.update({ where: { id: flowerId }, data: { kind: input.kind } })
+                return { flower: kept, targetId: undefined }
             }
             // 領収済みを外した: 先に入金を取り消してから項目を更新する
             if (wasPaid) {
@@ -102,6 +104,7 @@ export async function PUT(request: NextRequest, props: { params: Promise<{ id: s
                     billToTel: input.billToTel,
                     amount: input.amount,
                     paymentMethod: input.paymentMethod,
+                    kind: input.kind,
                 },
             })
             const targetId = await relinkFlowerBillingTarget(tx, {

@@ -22,6 +22,8 @@ export interface Flower {
     labelName?: string | null
     // 2026-12 に名札へ統合。古いデータだけ値がある（表示は buildFlowerLabelText で名札とつなぐ）
     jointNames?: string | null
+    // 種類（生花・花輪など。供花一覧の印刷に出す）
+    kind?: string
     // 振込以外では空のことがある
     billToName?: string | null
     billToAddress?: string | null

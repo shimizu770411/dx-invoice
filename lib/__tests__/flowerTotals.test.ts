@@ -280,8 +280,16 @@ describe('保存APIの入力検査 parseFlowerSaveInput', () => {
                 amount: 15000,
                 isPaid: false,
                 receiptNo: null,
+                kind: '生花',
             },
         })
+    })
+
+    it('種類は前後の空白を除いて保存し、空欄・未指定なら「生花」、20文字を超えるとはじく', () => {
+        expect(parseFlowerSaveInput({ ...base, kind: ' 花輪 ' })).toMatchObject({ input: { kind: '花輪' } })
+        expect(parseFlowerSaveInput({ ...base, kind: '  ' })).toMatchObject({ input: { kind: '生花' } })
+        expect(parseFlowerSaveInput({ ...base, kind: 'あ'.repeat(20) })).toHaveProperty('input')
+        expect(parseFlowerSaveInput({ ...base, kind: 'あ'.repeat(21) })).toEqual({ error: '種類は20文字以内で入力してください' })
     })
 
     it('振込は請求先宛名・住所がないとはじく', () => {
