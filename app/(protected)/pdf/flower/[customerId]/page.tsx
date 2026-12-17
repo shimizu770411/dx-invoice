@@ -210,9 +210,12 @@ export default function FlowerPdfPage() {
                             ))}
                         </h1>
                         <div className="mb-2 mt-3 w-[90%]">
-                            <div className="text-bold flex justify-between border-b border-black text-2xl">
-                                <span className="">{target.billToName}</span>
-                                <span>様</span>
+                            {/* 宛名は下線の中央に置き、「様」は右端（客先要望 2026-12-17。葬儀の領収書 PdfReceiptLayout と同じ）。
+                                左右の列を同じ幅(1fr)にして名前を中央に寄せる。名前が長い場合は左の列が縮み、「様」とは重ならない */}
+                            <div className="text-bold grid grid-cols-[1fr_auto_1fr] border-b border-black text-2xl">
+                                <span />
+                                <span data-e2e="flower-receipt-addressee">{target.billToName}</span>
+                                <span className="justify-self-end">様</span>
                             </div>
                         </div>
                         {/* 金額 */}
