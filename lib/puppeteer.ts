@@ -1,5 +1,6 @@
 import puppeteer, { type Browser, type Page } from 'puppeteer-core'
 import { NextRequest, NextResponse } from 'next/server'
+import { RENDER_PDF_MARGIN_PX } from '@/app/(protected)/pdf/components/pdfLayoutConstants'
 
 /**
  * Puppeteer ブラウザインスタンスを取得する
@@ -121,7 +122,12 @@ export async function renderPdfFromPage(options: {
         const pdfBuffer = await page.pdf({
             format: 'A4',
             printBackground: true,
-            margin: { top: '32px', bottom: '32px', left: '32px', right: '32px' },
+            margin: {
+                top: `${RENDER_PDF_MARGIN_PX}px`,
+                bottom: `${RENDER_PDF_MARGIN_PX}px`,
+                left: `${RENDER_PDF_MARGIN_PX}px`,
+                right: `${RENDER_PDF_MARGIN_PX}px`,
+            },
         })
         await page.close()
 

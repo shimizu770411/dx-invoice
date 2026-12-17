@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { createInvoicePayment, cancelInvoicePayment, CreatePaymentData, setReceiptApproval } from '@/lib/payments'
+import { createInvoicePayment, cancelInvoicePayment, CreatePaymentData, setReceiptApproval, setFlowerReceiptApproval } from '@/lib/payments'
 import { extractValidationErrorMessage, handleOperationError } from '@/lib/errorHandler'
 import { toast } from '@/hooks/use-toast'
 
@@ -52,6 +52,40 @@ export function useReceiptApproval() {
         if (isApproved && !confirm('領収書の承認を取り消します。\n取扱者印の印影が消えます。よろしいですか？')) return
         try {
             await mutation.mutateAsync({ invoiceId, approve: !isApproved })
+            toast({
+                title: isApproved ? '領収書の承認を取り消しました' : '領収書を承認しました',
+                variant: 'success',
+                duration: 2000,
+            })
+        } catch (error) {
+            handleOperationError(
+                error,
+                extractValidationErrorMessage(error) ?? (isApproved ? '領収書の承認取消に失敗しました' : '領収書の承認に失敗しました')
+            )
+        }
+    }
+
+    return { toggle, isPending: mutation.isPending }
+}
+
+/**
+ * 供花の領収書1枚の承認・承認取消（供花一覧の「領収書の承認」欄）。
+ * 葬儀の領収書（useReceiptApproval）と同じく、承認はそのまま行い、承認取消だけ確認してから行う。
+ * 供花一覧はTanstack Queryを使わず自前で読み込むため、成功したら onChanged で取り直してもらう。
+ */
+export function useFlowerReceiptApproval(onChanged: () => void) {
+    const mutation = useMutation({
+        mutationFn: ({ flowerIds, approve }: { flowerIds: string[]; approve: boolean }) =>
+            setFlowerReceiptApproval(flowerIds, approve),
+        onSuccess: () => onChanged(),
+    })
+
+    const toggle = async (flowerIds: string[], isApproved: boolean) => {
+        if (mutation.isPending) return
+        if (isApproved && !confirm('領収書の承認を取り消します。\n取扱者印の印影が消え、承認し直すまで印刷できません。よろしいですか？'))
+            return
+        try {
+            await mutation.mutateAsync({ flowerIds, approve: !isApproved })
             toast({
                 title: isApproved ? '領収書の承認を取り消しました' : '領収書を承認しました',
                 variant: 'success',

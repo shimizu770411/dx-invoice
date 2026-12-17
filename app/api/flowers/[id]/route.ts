@@ -75,7 +75,14 @@ export async function PUT(request: NextRequest, props: { params: Promise<{ id: s
 
             // 入金済みのまま: 領収№だけ変える。金額・請求先は入金額・領収書と食い違うので変えない
             if (wasPaid && input.isPaid) {
-                await tx.payment.update({ where: { id: latest!.id }, data: { receiptNo: input.receiptNo } })
+                // 領収№が変わると別の領収書（1枚）へ移るので、領収書の承認を外す（移った先で承認し直す）
+                const receiptNoChanged = (latest!.receiptNo ?? null) !== (input.receiptNo ?? null)
+                await tx.payment.update({
+                    where: { id: latest!.id },
+                    data: receiptNoChanged
+                        ? { receiptNo: input.receiptNo, receiptApprovedById: null, receiptApprovedAt: null }
+                        : { receiptNo: input.receiptNo },
+                })
                 return { flower, targetId: undefined }
             }
             // 領収済みを外した: 先に入金を取り消してから項目を更新する
