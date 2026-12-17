@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>供花の領収書の電子印のご確認</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@500;600;700&display=swap">
+
+<style>
+:root {
+    --ground: #faf9f5;
+    --surface: #ffffff;
+    --sunk: #f3f1ea;
+    --ink: #1a1a1a;
+    --ink-muted: #6b6b6b;
+    --navy: #020e70;
+    --navy-wash: #eef0fb;
+    --gold: #c4ae6a;
+    --gold-soft: #8a7e5c;
+    --gold-wash: #f6f1e2;
+    --red: #9a1f28;
+    --red-wash: #f8eeef;
+    --rule: #e5e1d4;
+    --rule-strong: #d4cfc0;
+    --faded: #b9b5a8;
+
+    --serif: "Noto Serif JP", "Yu Mincho", "游明朝", serif;
+    --sans: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+    --garamond: "EB Garamond", "Noto Serif JP", serif;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --ground: #0b0d1a;
+        --surface: #141830;
+        --sunk: #0f1225;
+        --ink: #ece9e1;
+        --ink-muted: #a3a096;
+        --navy: #9aa4ff;
+        --navy-wash: #1b2047;
+        --gold: #dcc98d;
+        --gold-soft: #bcab7c;
+        --gold-wash: #26220f;
+        --red: #e58690;
+        --red-wash: #2d1519;
+        --rule: #2b2f4d;
+        --rule-strong: #3a3f63;
+        --faded: #555a7a;
+    }
+}
+
+* { box-sizing: border-box; }
+
+body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 17px;
+    line-height: 1.9;
+    padding-inline: 20px;
+    -webkit-font-smoothing: antialiased;
+}
+
+.page {
+    max-width: 880px;
+    margin-inline: auto;
+    padding-block: 48px 72px;
+    display: flex;
+    flex-direction: column;
+    gap: 56px;
+}
+
+.eyebrow {
+    font-family: var(--garamond);
+    font-size: 12px;
+    letter-spacing: 0.3em;
+    color: var(--gold-soft);
+    text-transform: uppercase;
+    margin: 0;
+}
+
+h1 {
+    font-family: var(--serif);
+    font-size: clamp(27px, 5.6vw, 38px);
+    font-weight: 600;
+    line-height: 1.45;
+    letter-spacing: 0.06em;
+    color: var(--navy);
+    margin: 14px 0 0;
+    text-wrap: balance;
+}
+
+h2 {
+    font-family: var(--serif);
+    font-size: clamp(21px, 4.2vw, 26px);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--navy);
+    margin: 0;
+    text-wrap: balance;
+}
+
+p { margin: 0; }
+
+section { display: flex; flex-direction: column; gap: 22px; }
+
+.section-head {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid var(--rule);
+}
+
+.lede { font-size: 17px; color: var(--ink-muted); line-height: 2; }
+.note { font-size: 14.5px; color: var(--ink-muted); line-height: 1.85; }
+
+/* ---- 表紙 ---- */
+.cover { border-top: 5px solid var(--navy); padding-top: 30px; gap: 0; }
+
+.cover .meta {
+    margin-top: 26px;
+    padding: 20px 22px;
+    background: var(--sunk);
+    border-left: 4px solid var(--gold);
+    font-size: 16px;
+    line-height: 2;
+}
+
+.cover .meta strong { font-family: var(--serif); color: var(--navy); font-weight: 600; }
+
+/* ---- 回答の一覧 ---- */
+.answers { width: 100%; border-collapse: collapse; font-size: 15.5px; }
+.answers th, .answers td { border: 1px solid var(--rule); padding: 12px 14px; text-align: left; line-height: 1.75; vertical-align: top; }
+.answers thead th { background: var(--navy-wash); font-family: var(--serif); font-weight: 600; color: var(--navy); }
+.answers td { background: var(--surface); }
+.status { font-weight: 700; white-space: nowrap; }
+.status.done { color: var(--gold-soft); }
+.status.todo { color: var(--red); }
+
+/* ---- お金の流れ図 ---- */
+.flow {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    padding: 24px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.flow-row {
+    display: grid;
+    grid-template-columns: 9.5em 2em 1fr;
+    align-items: center;
+    gap: 10px;
+}
+
+.flow-row .pay {
+    font-family: var(--serif);
+    font-weight: 600;
+    padding: 8px 10px;
+    border: 2px solid var(--rule-strong);
+    background: var(--sunk);
+    text-align: center;
+    font-size: 15.5px;
+}
+
+.flow-row .arr { color: var(--gold); font-size: 22px; text-align: center; }
+
+.flow-row .dest {
+    font-size: 15px;
+    line-height: 1.7;
+    padding: 8px 12px;
+    border-left: 3px solid var(--rule-strong);
+}
+
+.flow-row.hl .pay { border-color: var(--red); background: var(--red-wash); color: var(--red); }
+.flow-row.hl .dest { border-left-color: var(--red); font-weight: 700; color: var(--ink); }
+.flow-row .dest small { display: block; font-weight: 400; color: var(--ink-muted); font-size: 13.5px; }
+
+@media (max-width: 560px) {
+    .flow-row { grid-template-columns: 1fr; }
+    .flow-row .arr { transform: rotate(90deg); }
+}
+
+/* ---- 書類の見本（共通） ---- */
+.mock {
+    background: #ffffff;
+    color: #1a1a1a;
+    border: 1px solid #8a8a8a;
+    border-radius: 6px;
+    padding: 18px 20px;
+    font-family: var(--serif);
+    font-size: 13.5px;
+    line-height: 1.6;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.mock-cap {
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 14.5px;
+    color: var(--navy);
+}
+
+.mock-cap.now { color: var(--ink-muted); }
+
+.pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+}
+
+@media (max-width: 680px) {
+    .pair { grid-template-columns: 1fr; }
+}
+
+.pair > div { display: flex; flex-direction: column; gap: 8px; }
+
+/* 葬儀の請求書 備考欄 */
+.remarks { border: 1px solid #1a1a1a; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.remarks .lbl { font-size: 12px; color: #555; }
+.remarks .line { display: flex; justify-content: space-between; }
+.remarks .line.ruled { border-bottom: 1px solid #1a1a1a; padding-bottom: 2px; margin-bottom: 2px; }
+.remarks .line.total { font-weight: 700; }
+.hand { color: #555; border: 1px dashed #999; padding: 0 6px; }
+.auto { color: #9a1f28; font-weight: 700; background: #f8eeef; padding: 0 6px; }
+
+/* 供花の領収書 */
+.rc-head { display: flex; justify-content: space-between; align-items: flex-end; }
+.rc-title { font-family: var(--sans); font-weight: 700; font-size: 18px; border-bottom: 2px solid #1a1a1a; padding: 0 6px; letter-spacing: 0.4em; }
+.rc-date { text-align: right; font-size: 12.5px; line-height: 1.5; }
+.rc-no { display: inline-block; margin-top: 2px; font-weight: 700; color: #9a1f28; background: #f8eeef; padding: 0 6px; }
+.rc-to { border-bottom: 1px solid #1a1a1a; font-size: 15px; display: flex; justify-content: space-between; width: 70%; }
+.rc-amount { border: 1px solid #1a1a1a; border-radius: 3px; padding: 4px 10px; width: 70%; display: flex; justify-content: space-between; font-weight: 700; }
+.rc-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.rc-table th, .rc-table td { border: 1px solid #1a1a1a; padding: 3px 6px; }
+.rc-table th { text-align: center; font-weight: 600; background: transparent; }
+.rc-table td.r { text-align: right; white-space: nowrap; }
+.rc-table td.no { color: #9a1f28; font-weight: 700; background: #f8eeef; white-space: nowrap; text-align: center; }
+
+/* ---- 確認事項 ---- */
+.q {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-left: 4px solid var(--navy);
+    padding: 22px 22px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.q-head { display: flex; align-items: baseline; gap: 12px; }
+
+.q-no {
+    font-family: var(--garamond);
+    font-size: 20px;
+    color: var(--red);
+    border: 1px solid var(--red);
+    background: var(--red-wash);
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    border-radius: 50%;
+}
+
+.q-title { font-family: var(--serif); font-size: 18.5px; font-weight: 600; line-height: 1.7; }
+.q-why { font-size: 15.5px; line-height: 1.95; }
+
+.options { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+
+.options li {
+    background: var(--sunk);
+    border: 1px solid var(--rule);
+    padding: 12px 16px 12px 56px;
+    position: relative;
+    font-size: 15.5px;
+    line-height: 1.85;
+}
+
+.options li .k {
+    position: absolute;
+    left: 14px;
+    top: 12px;
+    font-family: var(--garamond);
+    font-size: 17px;
+    color: var(--gold-soft);
+    border: 1px solid var(--gold);
+    background: var(--gold-wash);
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.options li b { font-family: var(--serif); }
+.options li .sub { display: block; font-size: 14px; color: var(--ink-muted); }
+.rec { font-size: 12.5px; font-weight: 700; color: var(--navy); background: var(--navy-wash); padding: 1px 8px; margin-left: 6px; }
+
+.closing {
+    background: var(--navy-wash);
+    border-top: 3px solid var(--navy);
+    padding: 26px 24px;
+    font-size: 16.5px;
+    line-height: 2.05;
+}
+
+.closing strong { font-family: var(--serif); color: var(--navy); }
+
+@media (max-width: 480px) {
+    body { font-size: 16px; padding-inline: 16px; }
+    .options li { padding-left: 16px; }
+    .options li .k { position: static; margin-bottom: 4px; }
+}
+
+@media print {
+    body { background: #ffffff; font-size: 12pt; }
+    .page { gap: 34px; padding-block: 0; }
+    section, .q, .flow, .pair { break-inside: avoid; }
+}
+/* 押印欄の見本 */
+.rc-body { display: grid; grid-template-columns: 7fr 3fr; gap: 0; }
+.rc-side { border: 1px solid #1a1a1a; border-left: 0; display: flex; flex-direction: column; font-size: 12px; }
+.rc-side .sh { border-bottom: 1px solid #1a1a1a; text-align: center; letter-spacing: 0.4em; padding: 2px 0; }
+.rc-side .sd { border-bottom: 1px solid #1a1a1a; text-align: right; padding: 2px 6px; }
+.rc-side .bk { flex: 1; padding: 2px 6px; min-height: 60px; }
+.stamps { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid #1a1a1a; }
+.stamps span { text-align: center; font-size: 10.5px; border-right: 1px solid #1a1a1a; padding: 1px 0; border-bottom: 1px solid #1a1a1a; }
+.stamps span:nth-child(3n) { border-right: 0; }
+.stamps .cell { height: 46px; display: flex; align-items: center; justify-content: center; border-bottom: 0; }
+.seal {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 2px solid #c0262d; color: #c0262d;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; line-height: 1.1; writing-mode: vertical-rl; letter-spacing: 0.05em;
+}
+.seal.faint { border-style: dashed; color: #999; border-color: #999; font-weight: 400; }
+.rc-foot { display: flex; justify-content: space-between; align-items: flex-end; font-size: 12.5px; }
+.rc-foot .n { border-bottom: 1px solid #1a1a1a; padding: 0 10px; }
+.hl-box { outline: 3px solid #c0262d; outline-offset: 2px; }
+
+/* 流れ図（番号付きの手順） */
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; counter-reset: s; }
+.steps li { background: var(--surface); border: 1px solid var(--rule); padding: 12px 16px 12px 56px; position: relative; font-size: 15.5px; line-height: 1.85; counter-increment: s; }
+.steps li::before { content: counter(s); position: absolute; left: 14px; top: 12px; width: 28px; height: 28px; border-radius: 50%; background: var(--navy); color: #fff; font-family: var(--garamond); display: inline-flex; align-items: center; justify-content: center; font-size: 16px; }
+.steps li small { display: block; color: var(--ink-muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="page">
+
+    <header class="cover">
+        <p class="eyebrow">Confirmation &middot; Electronic Seal</p>
+        <h1>供花の領収書の<br>電子印のご確認</h1>
+        <div class="meta">
+            供花の領収書の備考欄に、電子印を押せるようにするご依頼をいただきました。ありがとうございます。<br>
+            ご葬儀の領収書には、すでに<strong>「承認印・主帳印・取扱者印」の押印欄</strong>があります。ここには、承認した人の印影が自動で入ります。<br>
+            供花の領収書も同じ作りにする前提で、決めておきたいことを最後の「ご確認いただきたいこと」にまとめました。それぞれお答えいただけますと助かります。
+        </div>
+    </header>
+
+    <section>
+        <div class="section-head">
+            <p class="eyebrow">Your Requests</p>
+            <h2>いただいたご依頼と対応状況</h2>
+        </div>
+        <table class="answers">
+            <thead>
+                <tr><th scope="col">ご依頼</th><th scope="col">対応</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>用紙1枚に2枚収まるように、高さを詰める</td>
+                    <td><span class="status done">ご指示どおり作ります</span><br>押印欄も、詰めた高さに収まる大きさにします</td>
+                </tr>
+                <tr>
+                    <td>備考欄に電子印を押せるようにする</td>
+                    <td><span class="status todo">ご確認ののち対応</span><br>下の 1〜4 をご確認ください</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section>
+        <div class="section-head">
+            <p class="eyebrow">Now</p>
+            <h2>ご葬儀の領収書の電子印は、今こうなっています</h2>
+        </div>
+        <p class="lede">
+            ご葬儀の領収書は、次の流れで取扱者印に印影が入ります。供花の領収書も、<b>この流れにそろえる</b>形を考えています。
+        </p>
+        <ol class="steps">
+            <li>入金を登録する<small>事務員・経理・決裁者が行います</small></li>
+            <li>事務員か決裁者が、案件一覧で「領収書の承認」ボタンを押す<small>承認を取り消すこともできます。入金を取り消すと、承認も一緒に外れます</small></li>
+            <li>領収書の<b>取扱者印</b>に、承認した人の印影が入る<small>印影は、ユーザー管理で一人ずつ登録しておいたものを使います。印影が未登録の人が承認した場合は、名前が入ります</small></li>
+            <li><b>承認印・主帳印</b>は空欄で印字され、紙に手で押す<small>承認しないまま発行することもできます。その場合は取扱者印も空欄になります</small></li>
+        </ol>
+    </section>
+
+    <section>
+        <div class="section-head">
+            <p class="eyebrow">Image</p>
+            <h2>供花の領収書の見本</h2>
+        </div>
+        <p class="lede">
+            お送りいただいた用紙に手書きされていたとおり、<b>備考欄の下に「承認印・主帳印・取扱者印」の3マス</b>を印字します。
+        </p>
+
+        <div class="pair">
+            <div>
+                <span class="mock-cap now">今</span>
+                <div class="mock">
+                    <div class="rc-body">
+                        <table class="rc-table">
+                            <thead><tr><th>品名</th><th>数量</th><th>金額</th></tr></thead>
+                            <tbody>
+                                <tr><td>○○家　供花代として</td><td class="r">1</td><td class="r">¥15,000</td></tr>
+                                <tr><td>&nbsp;</td><td></td><td></td></tr>
+                                <tr><td>&nbsp;</td><td></td><td></td></tr>
+                                <tr><td>小計</td><td></td><td class="r">¥15,000</td></tr>
+                                <tr><td>消費税10%</td><td></td><td class="r">¥1,500</td></tr>
+                                <tr><td>合計</td><td></td><td class="r">¥16,500</td></tr>
+                            </tbody>
+                        </table>
+                        <div class="rc-side">
+                            <div class="sh">施行日</div>
+                            <div class="sd">-</div>
+                            <div class="bk">備考</div>
+                        </div>
+                    </div>
+                    <div class="rc-foot"><span>上記金額正に領収致しました。</span><span class="n">No. 000123</span></div>
+                </div>
+                <span class="note">備考欄は空欄だけです。</span>
+            </div>
+            <div>
+                <span class="mock-cap">変更後（案）</span>
+                <div class="mock">
+                    <div class="rc-body">
+                        <table class="rc-table">
+                            <thead><tr><th>品名</th><th>数量</th><th>金額</th></tr></thead>
+                            <tbody>
+                                <tr><td>○○家　供花代として</td><td class="r">1</td><td class="r">¥15,000</td></tr>
+                                <tr><td>&nbsp;</td><td></td><td></td></tr>
+                                <tr><td>&nbsp;</td><td></td><td></td></tr>
+                                <tr><td>小計</td><td></td><td class="r">¥15,000</td></tr>
+                                <tr><td>消費税10%</td><td></td><td class="r">¥1,500</td></tr>
+                                <tr><td>合計</td><td></td><td class="r">¥16,500</td></tr>
+                            </tbody>
+                        </table>
+                        <div class="rc-side">
+                            <div class="sh">施行日</div>
+                            <div class="sd">-</div>
+                            <div class="bk">備考</div>
+                            <div class="stamps hl-box">
+                                <span>承認印</span><span>主帳印</span><span>取扱者印</span>
+                                <span class="cell"><span class="seal faint">手押</span></span>
+                                <span class="cell"><span class="seal faint">手押</span></span>
+                                <span class="cell"><span class="seal">山田</span></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="rc-foot"><span>上記金額正に領収致しました。</span><span class="n">No. 000123</span></div>
+                </div>
+                <span class="note">赤枠が新しく増える押印欄です。見本は、取扱者印にだけ電子印が入る場合です（下の 2 で A を選んだ場合）。</span>
+            </div>
+        </div>
+        <p class="note">※名前・金額・番号は説明のための例です。</p>
+    </section>
+
+    <section>
+        <div class="section-head">
+            <p class="eyebrow">Questions</p>
+            <h2>ご確認いただきたいこと</h2>
+        </div>
+
+        <div class="q">
+            <div class="q-head">
+                <span class="q-no">1</span>
+                <span class="q-title">押印欄の見出しは、ご葬儀の領収書と同じ「承認印・主帳印・取扱者印」でよいですか。</span>
+            </div>
+            <ul class="options">
+                <li><span class="k">A</span><b>同じでよい</b><span class="rec">おすすめ</span><span class="sub">お送りいただいた用紙の手書きと同じ3マスです。</span></li>
+                <li><span class="k">B</span><b>違う見出しにする</b><span class="sub">マスの数と見出しをお知らせください。</span></li>
+            </ul>
+        </div>
+
+        <div class="q">
+            <div class="q-head">
+                <span class="q-no">2</span>
+                <span class="q-title">電子印は、どのマスに、誰の印を入れますか。</span>
+            </div>
+            <ul class="options">
+                <li><span class="k">A</span><b>取扱者印だけ、承認した人の印を入れる</b><span class="rec">おすすめ</span><span class="sub">ご葬儀の領収書と同じです。承認印・主帳印は空欄で印字し、紙に手で押します。</span></li>
+                <li><span class="k">B</span><b>取扱者印だけ、入金を登録した人の印を入れる</b><span class="sub">承認の操作はいりません。入金を登録した時点で印が入ります。ご葬儀の領収書とは作りが変わります。</span></li>
+                <li><span class="k">C</span><b>3マスとも電子印にする</b><span class="sub">それぞれのマスに、誰の印をどの操作で入れるかを、別途お知らせください。</span></li>
+            </ul>
+        </div>
+
+        <div class="q">
+            <div class="q-head">
+                <span class="q-no">3</span>
+                <span class="q-title">（2 で A を選んだ場合）承認は、どの単位で行いますか。</span>
+            </div>
+            <p class="q-why">
+                供花の入金と領収書No.は、案件の供花一覧から<b>供花1件ずつ</b>登録しています。一方で供花の領収書は、領収書No.ごと（番号が未入力なら請求先ごと）に<b>1枚にまとめて</b>出しています。
+                承認ボタンは、案件の供花一覧に置く形を考えています。承認できるのは、ご葬儀の領収書と同じく事務員・決裁者です。
+            </p>
+            <ul class="options">
+                <li><span class="k">A</span><b>領収書1枚ごとに承認する</b><span class="rec">おすすめ</span><span class="sub">1枚の領収書に載る供花をまとめて承認します。1枚の取扱者印に入る印は、必ず1人分になります。</span></li>
+                <li><span class="k">B</span><b>案件ごとにまとめて承認する</b><span class="sub">その案件の供花の領収書すべてを、1回の操作で承認します。</span></li>
+            </ul>
+        </div>
+
+        <div class="q">
+            <div class="q-head">
+                <span class="q-no">4</span>
+                <span class="q-title">承認する前でも、供花の領収書を発行できるようにしますか。</span>
+            </div>
+            <ul class="options">
+                <li><span class="k">A</span><b>発行できる（取扱者印は空欄）</b><span class="rec">おすすめ</span><span class="sub">ご葬儀の領収書と同じです。急ぎのときは、承認を待たずに発行して手で押せます。</span></li>
+                <li><span class="k">B</span><b>承認するまで発行できない</b><span class="sub">電子印の押し忘れを防げます。承認できる人が不在だと発行できません。</span></li>
+            </ul>
+        </div>
+    </section>
+
+    <section>
+        <div class="closing">
+            <strong>お願い</strong><br>
+            上の <strong>1〜4</strong> について、それぞれ A・B（2 は A・B・C）のどれかをお知らせください。<br>
+            なお、電子印には、ユーザー管理で一人ずつ登録した印影を使います。ご葬儀の領収書ですでに登録済みの方は、そのまま使えます。
+        </div>
+    </section>
+
+</div>
+</body>
+</html>
