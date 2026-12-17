@@ -31,8 +31,7 @@ async function readReceipts(page: Page, customerId: string): Promise<ReceiptView
             return { img: cell?.querySelector('img')?.getAttribute('src') ?? null, text: (cell?.textContent ?? '').trim() }
         }
         return {
-            // 宛名は「様」の左（宛名の行の最初の span）
-            names: boxes.map((box) => (box.querySelector('.border-b.border-black span')?.textContent ?? '').trim()),
+            names: boxes.map((box) => (box.querySelector('[data-e2e="flower-receipt-addressee"]')?.textContent ?? '').trim()),
             stamp: boxes.map(stampOf),
             companySeal: boxes.some((box) => box.querySelector('img[alt="角印"]') !== null),
             empty: document.body.innerText.includes('承認済みの領収書がありません'),
@@ -132,6 +131,23 @@ describe('供花の領収書の承認', () => {
         const view = await readReceipts(page, customerId)
         expect(view.names).toEqual(['承認テストA'])
         expect(view.stamp).toEqual([clerkStamp()])
+    })
+
+    it('宛名は下線の中央に出る（葬儀の領収書と同じ）', async () => {
+        await gotoAndSettle(page, `/pdf/flower/${customerId}`)
+        const offset = await page.evaluate(() => {
+            const el = document.querySelector('[data-e2e="flower-receipt-addressee"]')
+            const line = el?.parentElement
+            if (!el || !line) return null
+            // 文字が実際に描かれた範囲の中心と、下線を引いている枠の中心の左右のずれ
+            const range = document.createRange()
+            range.selectNodeContents(el)
+            const t = range.getBoundingClientRect()
+            const l = line.getBoundingClientRect()
+            return Math.abs((t.left + t.right) / 2 - (l.left + l.right) / 2)
+        })
+        expect(offset).not.toBeNull()
+        expect(offset!).toBeLessThan(2)
     })
 
     it('社名の所に社判が出る（会社設定に角印が登録されている場合）', async () => {
