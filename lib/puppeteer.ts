@@ -79,8 +79,10 @@ export async function renderPdfFromPage(options: {
     pageUrl: string
     contentElementId: string
     filename: string
+    /** 用紙を横向きにする（供花一覧）。省略時は縦 */
+    landscape?: boolean
 }): Promise<NextResponse> {
-    const { request, pageUrl, contentElementId, filename } = options
+    const { request, pageUrl, contentElementId, filename, landscape = false } = options
     const origin = request.nextUrl.origin
 
     // access_token クッキーを取得し Puppeteer に引き渡す
@@ -121,6 +123,7 @@ export async function renderPdfFromPage(options: {
 
         const pdfBuffer = await page.pdf({
             format: 'A4',
+            landscape,
             printBackground: true,
             margin: {
                 top: `${RENDER_PDF_MARGIN_PX}px`,
