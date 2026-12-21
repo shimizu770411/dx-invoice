@@ -10,6 +10,8 @@ import { FormSelect } from '@/components/form/FormSelect'
 import { FormCheckbox } from '@/components/form/FormCheckbox'
 import { FormInputWithPostalSearch } from '@/components/form/FormInputWithPostalSearch'
 import {
+    FLOWER_KIND_DEFAULT,
+    FLOWER_KIND_MAX_LENGTH,
     FLOWER_LABEL_MAX_LENGTH,
     FLOWER_PAYMENT_METHODS,
     FLOWER_PAYMENT_METHOD_LABELS,
@@ -89,6 +91,16 @@ export function FlowerFormFields({ control, billToOptions, lockedByPayment }: Pr
                         disabled={lockedByPayment}
                     />
                 </div>
+
+                {/* 種類は金額・領収書に関係しないので、領収済みでも直せる */}
+                <FormInput
+                    name="kind"
+                    control={control}
+                    label="種類"
+                    placeholder={`例: ${FLOWER_KIND_DEFAULT}・花輪`}
+                    maxLength={FLOWER_KIND_MAX_LENGTH}
+                />
+                <div />
 
                 <div className="col-span-2">
                     <PaymentMethodSelector control={control} disabled={lockedByPayment} />

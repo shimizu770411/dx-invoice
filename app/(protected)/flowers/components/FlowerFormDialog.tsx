@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import { useForm, FormProvider, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { createFlower, updateFlower, Flower } from '@/lib/flowers'
-import { buildFlowerLabelText } from '@/lib/flowerFields'
+import { buildFlowerLabelText, FLOWER_KIND_DEFAULT } from '@/lib/flowerFields'
 import { toast } from '@/hooks/use-toast'
 import { extractValidationErrorMessage, handleOperationError } from '@/lib/errorHandler'
 import { flowerFormSchema, FlowerFormData, DEFAULT_FORM_VALUES } from '../schemas/FlowerFormSchema'
@@ -25,6 +25,7 @@ function toFormValues(flower: Flower): FlowerFormData {
     return {
         flowerBillingTargetId: '',
         labelName: buildFlowerLabelText(flower),
+        kind: flower.kind || FLOWER_KIND_DEFAULT,
         paymentMethod: flower.paymentMethod,
         billToName: flower.billToName ?? '',
         billToAddress: flower.billToAddress ?? '',

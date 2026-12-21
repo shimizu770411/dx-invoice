@@ -755,6 +755,8 @@ model Flower {
   labelName     String?  @db.VarChar(255) @map("label_name")
   // 連名。2026-12 の仕様変更で名札に統合（新規保存では null。古いデータは画面で名札とつないで出す）
   jointNames    String?  @db.VarChar(255) @map("joint_names")
+  // 種類（生花・花輪など）。供花一覧の印刷に出す。未入力なら生花（2026-12-17 客先ヒアリング）
+  kind          String   @default("生花") @db.VarChar(20)
   // 請求先は振込のときだけ必須。それ以外の支払い方法では空のことがある
   billToName    String?  @db.VarChar(100) @map("bill_to_name")
   billToAddress String?  @db.VarChar(255) @map("bill_to_address")

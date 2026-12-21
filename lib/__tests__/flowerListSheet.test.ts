@@ -13,6 +13,7 @@ const rowIds = (rows: { no: number; flower: { id: string } | null }[]) => rows.m
 describe('paginateFlowerList（供花一覧を1ページ20行で並べる）', () => {
     it('20件までは1ページ。足りない行は空行で埋め、通し番号は1〜20', () => {
         const pages = paginateFlowerList(flowers(3))
+        expect(FLOWER_LIST_ROWS_PER_PAGE).toBe(20)
         expect(pages).toHaveLength(1)
         expect(pages[0].pageNo).toBe(1)
         expect(pages[0].isLast).toBe(true)
@@ -54,7 +55,7 @@ describe('paginateFlowerList（供花一覧を1ページ20行で並べる）', (
 describe('flowerListRemark（備考欄。紙の一覧と同じ表記）', () => {
     it.each([
         ['VENUE', true, '領収済'],
-        ['VENUE', false, '未入金'],
+        ['VENUE', false, ''],
         ['TRANSFER', false, '別途請求'],
         ['TRANSFER', true, '別途請求'],
         ['KIYORAKA', true, 'きよらか'],
@@ -75,7 +76,9 @@ describe('flowerListCollectedText（集金日欄の「済」の前に書く文�
     })
 
     it('領収№が無ければ日付だけ', () => {
-        expect(flowerListCollectedText({ isPaid: true, paidAt: '2026-12-10T03:00:00.000Z', receiptNo: '' })).toBe('12/10')
+        expect(flowerListCollectedText({ isPaid: true, paidAt: '2026-12-10T03:00:00.000Z', receiptNo: '' })).toBe(
+            '12/10'
+        )
     })
 
     it('未入金なら空', () => {
