@@ -20,6 +20,19 @@ import { A4_HEIGHT_MM, RENDER_PDF_MARGIN_PX } from '@/app/(protected)/pdf/compon
 
 // 領収書1枚に使える高さ（用紙の余白を除いた高さの半分）。端数の丸めで次のページへ押し出されないよう1px引く
 const HALF_SLOT_HEIGHT = `calc((${A4_HEIGHT_MM}mm - ${RENDER_PDF_MARGIN_PX * 2}px) / 2 - 1px)`
+// 下の1枚だけを、用紙の余白と同じ幅に加えてさらに下げる幅（客先依頼 2026-12-22: 下が空きすぎるので6mm下げる。上の1枚はそのまま）
+const LOWER_RECEIPT_EXTRA_TOP_MM = 6
+const LOWER_RECEIPT_PADDING_TOP = `calc(${RENDER_PDF_MARGIN_PX}px + ${LOWER_RECEIPT_EXTRA_TOP_MM}mm)`
+// 領収書の枠の中の下の余白。下の1枚を6mm下げると下の端が印刷範囲から約1.2mmはみ出すため、16px から詰めた（2026-12-22）
+const RECEIPT_PADDING_BOTTOM_PX = 10
+
+/** 右上に出す支払い日（客先依頼 2026-12-22: 発行日ではなく支払い日）。1枚に複数の供花が載るときは最後に入金された日 */
+function latestPaidAt(flowers: readonly Pick<Flower, 'paidAt'>[]): string | null {
+    return flowers.reduce<string | null>((latest, f) => {
+        if (!f.paidAt) return latest
+        return !latest || new Date(f.paidAt).getTime() > new Date(latest).getTime() ? f.paidAt : latest
+    }, null)
+}
 
 interface CustomerInfo {
     funeralFrom: string | null
@@ -169,15 +182,17 @@ export default function FlowerPdfPage() {
                         {receiptPage.receipts.map((target, slotIndex) => (
                             <div
                                 key={target.id}
+                                data-e2e="flower-receipt-slot"
                                 style={
                                     receiptPage.half
                                         ? {
                                               height: HALF_SLOT_HEIGHT,
                                               overflow: 'hidden',
-                                              // 上の1枚は用紙の真ん中との間に、下の1枚は真ん中から、用紙の余白と同じ幅を空けて置く
+                                              // 上の1枚は用紙の真ん中との間に用紙の余白と同じ幅を空けて置く。
+                                              // 下の1枚は真ん中から、用紙の余白と同じ幅に6mm足して空けて置く
                                               ...(slotIndex === 0
                                                   ? { paddingBottom: RENDER_PDF_MARGIN_PX }
-                                                  : { paddingTop: RENDER_PDF_MARGIN_PX }),
+                                                  : { paddingTop: LOWER_RECEIPT_PADDING_TOP }),
                                           }
                                         : undefined
                                 }
@@ -195,7 +210,11 @@ export default function FlowerPdfPage() {
         const { subtotal: total, tax, totalWithTax } = calcFlowerTargetTotal(target)
         const docTitle = '領収証'
         return (
-            <div data-e2e="flower-receipt" className="bg-white px-8 py-4 border border-gray-600" style={{ borderRadius: '8px' }}>
+            <div
+                data-e2e="flower-receipt"
+                className="bg-white px-8 pt-4 border border-gray-600"
+                style={{ borderRadius: '8px', paddingBottom: RECEIPT_PADDING_BOTTOM_PX }}
+            >
                 {/* 2枚並べるため、表題を宛名・金額の列に、日付を会社情報の列に入れて上下を詰める */}
                 <div className="mb-2 flex items-start justify-between gap-2">
                     <div className="w-[60%]">
@@ -229,7 +248,9 @@ export default function FlowerPdfPage() {
 
                     {/* 日付・会社情報 */}
                     <div className="w-[40%] text-center">
-                        <div className="text-right tracking-[0.4em]">{formatDate(new Date().toISOString())}</div>
+                        <div className="text-right tracking-[0.4em]" data-e2e="flower-receipt-date">
+                            {formatDate(latestPaidAt(target.flowers))}
+                        </div>
                         {/* 社名の所に社判（会社設定の角印）を重ねる（客先指示 2026-12-17。葬儀の領収書と同じ） */}
                         {company && <PdfCompanyProfile company={company} showSeal />}
                     </div>
