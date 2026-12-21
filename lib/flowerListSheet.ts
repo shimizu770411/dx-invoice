@@ -2,10 +2,10 @@
 import type { FlowerPaymentMethod } from './flowerFields'
 
 /**
- * 1ページの行数。紙の一覧表は20行だが、A4横の用紙に余白があれば行を増やす（客先ヒアリング 2026-12-17）。
- * 1行27pxで22行が、見出し・合計を含めて用紙の高さに収まる（実測 704px / 728px）。足りない分は空行で埋める
+ * 1ページの行数。紙の一覧表と同じ20行（客先依頼 2026-12-22）。足りない分は空行で埋める。
+ * 一度は用紙の余白を使って22行に増やしたが、行を高くして文字を大きくしてほしいと戻された
  */
-export const FLOWER_LIST_ROWS_PER_PAGE = 22
+export const FLOWER_LIST_ROWS_PER_PAGE = 20
 
 export type FlowerListRow<F> = { no: number; flower: F | null }
 export type FlowerListPage<F> = { pageNo: number; rows: FlowerListRow<F>[]; isLast: boolean }

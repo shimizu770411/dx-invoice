@@ -10,10 +10,10 @@ import {
 const flowers = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `f${i + 1}` }))
 const rowIds = (rows: { no: number; flower: { id: string } | null }[]) => rows.map((r) => [r.no, r.flower?.id ?? null])
 
-describe('paginateFlowerList（供花一覧を1ページ22行で並べる）', () => {
-    it('22件までは1ページ。足りない行は空行で埋め、通し番号は1〜22', () => {
+describe('paginateFlowerList（供花一覧を1ページ20行で並べる）', () => {
+    it('20件までは1ページ。足りない行は空行で埋め、通し番号は1〜20', () => {
         const pages = paginateFlowerList(flowers(3))
-        expect(FLOWER_LIST_ROWS_PER_PAGE).toBe(22)
+        expect(FLOWER_LIST_ROWS_PER_PAGE).toBe(20)
         expect(pages).toHaveLength(1)
         expect(pages[0].pageNo).toBe(1)
         expect(pages[0].isLast).toBe(true)
@@ -24,27 +24,27 @@ describe('paginateFlowerList（供花一覧を1ページ22行で並べる）', (
             [3, 'f3'],
             [4, null],
         ])
-        expect(pages[0].rows[21].no).toBe(22)
+        expect(pages[0].rows[19].no).toBe(20)
     })
 
-    it('ちょうど22件なら1ページで空行なし', () => {
-        const pages = paginateFlowerList(flowers(22))
+    it('ちょうど20件なら1ページで空行なし', () => {
+        const pages = paginateFlowerList(flowers(20))
         expect(pages).toHaveLength(1)
         expect(pages[0].rows.every((r) => r.flower !== null)).toBe(true)
     })
 
-    it('23件目からは2ページ目（No.2）に続き、番号は23から。最後のページだけ isLast', () => {
-        const pages = paginateFlowerList(flowers(23))
+    it('21件目からは2ページ目（No.2）に続き、番号は21から。最後のページだけ isLast', () => {
+        const pages = paginateFlowerList(flowers(21))
         expect(pages.map((p) => [p.pageNo, p.isLast])).toEqual([
             [1, false],
             [2, true],
         ])
         expect(rowIds(pages[1].rows).slice(0, 2)).toEqual([
-            [23, 'f23'],
-            [24, null],
+            [21, 'f21'],
+            [22, null],
         ])
         expect(pages[1].rows).toHaveLength(FLOWER_LIST_ROWS_PER_PAGE)
-        expect(pages[1].rows[21].no).toBe(44)
+        expect(pages[1].rows[19].no).toBe(40)
     })
 
     it('0件ならページなし', () => {
