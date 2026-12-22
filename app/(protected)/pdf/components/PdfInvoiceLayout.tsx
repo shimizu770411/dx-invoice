@@ -101,6 +101,8 @@ export type PdfMembership = {
     relationToDeceased?: string | null
     status?: 'ACTIVE' | 'ON_HOLD' | 'COMPLETED' | null
     completedAt?: string | Date | null
+    // 継続中のときの「〇月現在」の月（1〜12）
+    activeAsOfMonth?: number | null
 }
 
 export type PdfDocumentCustomer = {

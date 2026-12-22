@@ -35,7 +35,8 @@ const MEMBERSHIPS = [
         salesStaffName: '中部広報',
         relationToDeceased: '本人',
     },
-    { rowNo: 3, status: 'ACTIVE' as const },
+    // けやきの行。継続中は「〇月現在」を続けて出す（客先依頼 2026-12-22）
+    { rowNo: 3, status: 'ACTIVE' as const, activeAsOfMonth: 12 },
 ]
 
 // 会員表（見出しに「状況」がある表）の見出しと各行の文字
@@ -118,7 +119,7 @@ describe('見積・請求書PDFの会員表', () => {
             expect(row1[6]).toBe('完納 H28/09/08')
             expect(row2[1]).toBe('R01/06/27')
             expect(row2[6]).toBe('保留')
-            expect(row3[6]).toBe('継続中')
+            expect(row3[6]).toBe('継続中12月現在')
 
             await shotMembershipTable(page, `/tmp/membership-pdf-${kind}.png`)
         })

@@ -3,6 +3,7 @@ import { requireAdmin, requireAuth } from '@/lib/auth-middleware'
 import { serializeBigInt } from '@/lib/prisma-utils'
 import { prisma } from '@/lib/prisma'
 import { deleteCaseWithArchive } from '@/lib/caseDeletion'
+import { toActiveAsOfMonth } from '@/lib/membershipActiveMonth'
 
 // 関連データの保存（テーブルごとにJSON化）と削除を1トランザクションで行うため、既定の5秒では足りない場合がある
 const CASE_DELETION_TX_TIMEOUT_MS = 30_000
@@ -194,6 +195,8 @@ export async function PUT(request: NextRequest, props: { params: Promise<{ id: s
                                 membership.status === 'COMPLETED' && membership.completedAt
                                     ? new Date(membership.completedAt)
                                     : null,
+                            // 現在の月は「継続中」のときだけ保存する（1〜12）
+                            activeAsOfMonth: toActiveAsOfMonth(membership.status, membership.activeAsOfMonth),
                         },
                     })
                 }

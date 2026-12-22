@@ -1,4 +1,5 @@
-// 会員タブ（互助会員１・２、けやき）の「状況」「完納日」の通しテスト。
+// 会員タブ（互助会員１・２、けやき）の「状況」「現在の月」「完納日」の通しテスト。
+// 「継続中」のときだけ現在の月（1〜12月）を選べ、更新→再表示で残ること（客先依頼 2026-12-22）、
 // 画面で「完納」と完納日を入れて更新→再表示で残ること、
 // 「保留」に切り替えると完納日が入力できなくなり、保存値からも消えることを確かめる。
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -7,6 +8,7 @@ import { prisma } from '@/lib/prisma'
 import { assertLocalEnvironment } from './helpers/env'
 import { gotoAndSettle, openSession, settle, type Session } from './helpers/session'
 import { cleanupTestCases, createTestCase } from './helpers/testData'
+import { toJapanDateInputValue } from '@/lib/dateUtils'
 
 const TABS = [
     { label: '互助会員１', rowNo: 1 },
@@ -96,6 +98,9 @@ async function submitUpdate(page: Page) {
     await settle(page, 1000)
 }
 
+// 現在の月の初期値（処理日＝今日の日本時間の月）。「12月」のように出る
+const currentMonthLabel = () => `${Number(toJapanDateInputValue().slice(5, 7))}月`
+
 const membershipRow = (customerId: string, rowNo: number) =>
     prisma.customerMembership.findFirst({ where: { customerId: BigInt(customerId), rowNo } })
 
@@ -118,11 +123,47 @@ describe('会員タブの状況・完納日', () => {
         await cleanupTestCases()
     })
 
+    it('継続中のまま現在の月が空で保存されている案件は、開いただけでは月を入れない', async () => {
+        await prisma.customerMembership.upsert({
+            where: { customerId_rowNo: { customerId: BigInt(customerId), rowNo: 1 } },
+            create: { customerId: BigInt(customerId), rowNo: 1, status: 'ACTIVE' },
+            update: { status: 'ACTIVE', activeAsOfMonth: null },
+        })
+        try {
+            await openTab(page, customerId, '互助会員１')
+            expect((await fieldState(page, '状況')).text).toBe('継続中')
+            expect(await fieldState(page, '現在の月')).toEqual({ text: '選択', disabled: false })
+        } finally {
+            await prisma.customerMembership.deleteMany({ where: { customerId: BigInt(customerId), rowNo: 1 } })
+        }
+    })
+
     for (const tab of TABS) {
         it(`${tab.label}: 未設定の間は完納日を入力できない`, async () => {
             await openTab(page, customerId, tab.label)
             expect((await fieldState(page, '状況')).text).toBe('選択してください')
             expect((await fieldState(page, '完納日')).disabled).toBe(true)
+            expect((await fieldState(page, '現在の月')).disabled).toBe(true)
+        })
+
+        it(`${tab.label}: 継続中にすると現在の月を選べ、更新すると保存され再表示でも残る`, async () => {
+            await openTab(page, customerId, tab.label)
+            await clickFieldOf(page, '状況')
+            await clickByText(page, 'div', '継続中')
+            // 継続中に切り替えると、現在の月に処理日の月が入る（客先依頼 2026-12-22）
+            expect(await fieldState(page, '現在の月')).toEqual({ text: currentMonthLabel(), disabled: false })
+            expect((await fieldState(page, '完納日')).disabled).toBe(true)
+            await clickFieldOf(page, '現在の月')
+            await clickByText(page, 'div', '12月')
+            await submitUpdate(page)
+
+            const row = await membershipRow(customerId, tab.rowNo)
+            expect(row?.status).toBe('ACTIVE')
+            expect(row?.activeAsOfMonth).toBe(12)
+
+            await openTab(page, customerId, tab.label)
+            expect((await fieldState(page, '状況')).text).toBe('継続中')
+            expect((await fieldState(page, '現在の月')).text).toBe('12月')
         })
 
         it(`${tab.label}: 完納と完納日を入れて更新すると、保存され再表示でも残る`, async () => {
@@ -130,6 +171,8 @@ describe('会員タブの状況・完納日', () => {
             await clickFieldOf(page, '状況')
             await clickByText(page, 'div', '完納')
             expect((await fieldState(page, '完納日')).disabled).toBe(false)
+            // 継続中から切り替えると、現在の月は入力できなくなり消える
+            expect(await fieldState(page, '現在の月')).toEqual({ text: '選択', disabled: true })
             await clickFieldOf(page, '完納日')
             await pickWesternDate(page, 2025, 3, 15)
             await submitUpdate(page)
@@ -137,6 +180,7 @@ describe('会員タブの状況・完納日', () => {
             const row = await membershipRow(customerId, tab.rowNo)
             expect(row?.status).toBe('COMPLETED')
             expect(row?.completedAt?.toISOString().slice(0, 10)).toBe('2025-03-15')
+            expect(row?.activeAsOfMonth).toBeNull()
 
             await openTab(page, customerId, tab.label)
             expect((await fieldState(page, '状況')).text).toBe('完納')
@@ -181,10 +225,10 @@ describe('会員タブの状況・完納日', () => {
 
     it('他の会員行の値は巻き込まれない（最後の保存後も3行とも保留）', async () => {
         const rows = await prisma.customerMembership.findMany({ where: { customerId: BigInt(customerId) }, orderBy: { rowNo: 'asc' } })
-        expect(rows.map((r) => [r.rowNo, r.status, r.completedAt])).toEqual([
-            [1, 'ON_HOLD', null],
-            [2, 'ON_HOLD', null],
-            [3, 'ON_HOLD', null],
+        expect(rows.map((r) => [r.rowNo, r.status, r.completedAt, r.activeAsOfMonth])).toEqual([
+            [1, 'ON_HOLD', null, null],
+            [2, 'ON_HOLD', null, null],
+            [3, 'ON_HOLD', null, null],
         ])
     })
 })

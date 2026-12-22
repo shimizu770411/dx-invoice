@@ -95,6 +95,8 @@ export default function EditCustomerPage() {
                               joinedAt: formatDateForInput(m.joinedAt).split('T')[0],
                               completedAt: formatDateForInput(m.completedAt).split('T')[0],
                               status: m.status ?? '',
+                              // DBでは数値。選択欄は文字列で比べるので文字列にそろえる
+                              activeAsOfMonth: m.activeAsOfMonth != null ? String(m.activeAsOfMonth) : '',
                           }))
                         : defaultValues.memberships,
             }

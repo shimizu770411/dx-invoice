@@ -12,6 +12,17 @@ describe('互助会・やすらぎらん表の状況欄', () => {
         expect(buildStatusText({ status: 'COMPLETED', completedAt: null })).toBe('完納')
     })
 
+    it('継続中で現在の月が入っていれば「継続中12月現在」と続けて出す（客先依頼 2026-12-22。互助会員1・2、けやき共通）', () => {
+        expect(buildStatusText({ status: 'ACTIVE', activeAsOfMonth: 12 })).toBe('継続中12月現在')
+        expect(buildStatusText({ status: 'ACTIVE', activeAsOfMonth: 1 })).toBe('継続中1月現在')
+    })
+
+    it('継続中でも現在の月が無ければ「継続中」だけ。保留・完納は現在の月が残っていても出さない', () => {
+        expect(buildStatusText({ status: 'ACTIVE', activeAsOfMonth: null })).toBe('継続中')
+        expect(buildStatusText({ status: 'ON_HOLD', activeAsOfMonth: 12 })).toBe('保留')
+        expect(buildStatusText({ status: 'COMPLETED', completedAt: null, activeAsOfMonth: 12 })).toBe('完納')
+    })
+
     it('継続中・保留は完納日が残っていても日付を出さない', () => {
         expect(buildStatusText({ status: 'ACTIVE', completedAt: '2025-10-01T00:00:00.000Z' })).toBe('継続中')
         expect(buildStatusText({ status: 'ON_HOLD', completedAt: '2025-10-01T00:00:00.000Z' })).toBe('保留')
