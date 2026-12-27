@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useFormContext, useWatch } from 'react-hook-form'
 import { CaseFormData } from '../schemas/CaseFormSchema'
+import { getCaseDateMaxYear } from '../constants/caseDateRange'
 import { FormSelect } from '@/components/form/FormSelect'
 import { FormEraDateSelect } from '@/components/form/FormEraDateSelect'
 import { MEMBERSHIP_STATUS_OPTIONS } from '../constants/casesOptions'
@@ -77,7 +78,7 @@ export function MembershipStatusFields({ index }: { index: number }) {
                     control={control}
                     label="完納日"
                     minYear={1950}
-                    maxYear={new Date().getFullYear()}
+                    maxYear={getCaseDateMaxYear()}
                     disabled={!isCompleted}
                     error={errors.memberships?.[index]?.completedAt}
                 />

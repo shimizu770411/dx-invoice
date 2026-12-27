@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useFormContext, useWatch } from 'react-hook-form'
 import { CaseFormData } from '../schemas/CaseFormSchema'
+import { getCaseDateMaxYear } from '../constants/caseDateRange'
 import { FormInput } from '@/components/form/FormInput'
 import { FormCurrencyInput } from '@/components/form/FormCurrencyInput'
 import { FormAutocomplete } from '@/components/form/FormAutocomplete'
@@ -48,7 +49,7 @@ export function Membership1Tab() {
                         control={control}
                         label="加入日"
                         minYear={1950}
-                        maxYear={new Date().getFullYear()}
+                        maxYear={getCaseDateMaxYear()}
                         error={errors.memberships?.[INDEX]?.joinedAt}
                     />
 
