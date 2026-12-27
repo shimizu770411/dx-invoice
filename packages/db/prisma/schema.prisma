@@ -253,6 +253,8 @@ model CustomerMembership {
   relationToDeceased  String?   @db.VarChar(50) @map("relation_to_deceased")
   status              MembershipStatus?
   completedAt         DateTime? @db.Date @map("completed_at")
+  // 「継続中」のときの「〇月現在」の月（1〜12）。見積・請求書の会員表に「継続中12月現在」と出す（客先依頼 2026-12-22）
+  activeAsOfMonth     Int?      @map("active_as_of_month")
   createdAt           DateTime  @default(now()) @db.Timestamptz(6) @map("created_at")
   updatedAt           DateTime  @updatedAt @db.Timestamptz(6) @map("updated_at")
 

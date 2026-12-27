@@ -1,5 +1,6 @@
 import { CaseFormData } from '../schemas/CaseFormSchema'
 import { formToApi } from '@/lib/dataTransformUtils'
+import { toActiveAsOfMonth } from '@/lib/membershipActiveMonth'
 
 const normalizePhoneNumber = (value: unknown): string | undefined => {
     if (typeof value !== 'string' || !value) return undefined
@@ -67,6 +68,7 @@ export function getFormDefaultValues(): CaseFormData {
                 relationToDeceased: '',
                 status: '',
                 completedAt: undefined,
+                activeAsOfMonth: '',
             },
             {
                 rowNo: 2,
@@ -82,6 +84,7 @@ export function getFormDefaultValues(): CaseFormData {
                 relationToDeceased: '',
                 status: '',
                 completedAt: undefined,
+                activeAsOfMonth: '',
             },
             {
                 rowNo: 3,
@@ -97,6 +100,7 @@ export function getFormDefaultValues(): CaseFormData {
                 relationToDeceased: '',
                 status: '',
                 completedAt: undefined,
+                activeAsOfMonth: '',
             },
         ],
     }
@@ -150,6 +154,8 @@ export function transformSubmitData(data: CaseFormData, formatDateForISO: (val: 
             // 完納日は「完納」のときだけ送る（保留・継続中に完納日が残らないように）
             completedAt:
                 m.status === 'COMPLETED' && m.completedAt ? new Date(m.completedAt).toISOString() : undefined,
+            // 現在の月は「継続中」のときだけ送る（保存側でも継続中以外は捨てる）
+            activeAsOfMonth: toActiveAsOfMonth(m.status, m.activeAsOfMonth) ?? undefined,
         })),
     }
     // 郵便番号フィールドを除外（APIには送信しない）

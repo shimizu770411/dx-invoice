@@ -3,6 +3,7 @@ import { requireAuth } from '@/lib/auth-middleware'
 import { serializeBigInt } from '@/lib/prisma-utils'
 import { prisma } from '@/lib/prisma'
 import { CASE_PROGRESS_INCLUDE, toCaseProgress } from '@/lib/caseProgress'
+import { toActiveAsOfMonth } from '@/lib/membershipActiveMonth'
 
 export async function GET(request: NextRequest) {
     try {
@@ -405,6 +406,8 @@ export async function POST(request: NextRequest) {
                                     membership.status === 'COMPLETED' && membership.completedAt
                                         ? new Date(membership.completedAt)
                                         : null,
+                                // 現在の月は「継続中」のときだけ保存する（1〜12）
+                                activeAsOfMonth: toActiveAsOfMonth(membership.status, membership.activeAsOfMonth),
                             },
                         })
                     }

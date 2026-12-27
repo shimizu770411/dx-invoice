@@ -1,6 +1,7 @@
 import { useFormContext } from 'react-hook-form'
 import { useQuery } from '@tanstack/react-query'
 import { CaseFormData } from '../schemas/CaseFormSchema'
+import { getCaseDateMaxYear } from '../constants/caseDateRange'
 import { FormInput } from '@/components/form/FormInput'
 import { FormAutocomplete } from '@/components/form/FormAutocomplete'
 import { FormSelect } from '@/components/form/FormSelect'
@@ -52,7 +53,7 @@ export function FuneralInfoTab() {
                 label="葬儀・告別式開始日時"
                 type="datetime-local"
                 minYear={1950}
-                maxYear={new Date().getFullYear()}
+                maxYear={getCaseDateMaxYear()}
                 error={errors.funeralFrom}
                 onValueChange={(value) => {
                     // 告別式は日付を跨がないため、終了日時の日付を開始日に合わせる。
@@ -69,7 +70,7 @@ export function FuneralInfoTab() {
                 label="葬儀・告別式終了日時"
                 type="datetime-local"
                 minYear={1950}
-                maxYear={new Date().getFullYear()}
+                maxYear={getCaseDateMaxYear()}
                 error={errors.funeralTo}
             />
 
@@ -80,7 +81,7 @@ export function FuneralInfoTab() {
                 control={control}
                 label="引上日時"
                 minYear={1950}
-                maxYear={new Date().getFullYear()}
+                maxYear={getCaseDateMaxYear()}
                 error={errors.returnAt}
             />
 

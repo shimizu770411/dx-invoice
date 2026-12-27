@@ -37,6 +37,8 @@ export const customerMembershipSchema = z.object({
     relationToDeceased: z.string().optional(),
     status: z.string().optional(),
     completedAt: z.string().optional(),
+    // 継続中のときの「〇月現在」の月（'1'〜'12'。選択欄の値なので文字列）
+    activeAsOfMonth: z.string().optional(),
 })
 
 // 案件フォームのメインスキーマ

@@ -2,6 +2,7 @@ import type { PdfMembership } from './PdfInvoiceLayout'
 import { AutoFitOneLineText } from './AutoFitOneLineText'
 import { formatDateEraShort } from '@/lib/dateUtils'
 import { MEMBERSHIP_STATUS_OPTIONS } from '@/app/(protected)/cases/constants/casesOptions'
+import { activeAsOfMonthText } from '@/lib/membershipActiveMonth'
 
 type Props = {
     memberships?: PdfMembership[]
@@ -30,10 +31,11 @@ const MUTUAL_AID_COURSE_LABEL = '27万コース'
 // データが無いセルにはノーブレークスペースを入れて行の高さを常に一定に保つ。
 const BLANK_CELL = ' '
 
-// 状況の表示（継続中／保留／完納）。完納のときは右に完納日を入会日と同じ形（R07/10/01）で添える
-export function buildStatusText(m: Pick<PdfMembership, 'status' | 'completedAt'>): string {
+// 状況の表示（継続中／保留／完納）。完納のときは右に完納日を入会日と同じ形（R07/10/01）で添える。
+// 継続中で現在の月があれば「継続中12月現在」と続けて出す（客先依頼 2026-12-22。客先の書き方どおり間を空けない）
+export function buildStatusText(m: Pick<PdfMembership, 'status' | 'completedAt' | 'activeAsOfMonth'>): string {
     const label = MEMBERSHIP_STATUS_OPTIONS.find((o) => o.value === m.status)?.label ?? ''
-    if (m.status !== 'COMPLETED') return label
+    if (m.status !== 'COMPLETED') return `${label}${activeAsOfMonthText(m.status, m.activeAsOfMonth)}`
     const completedAtText = formatDateEraShort(m.completedAt)
     return completedAtText ? `${label} ${completedAtText}` : label
 }

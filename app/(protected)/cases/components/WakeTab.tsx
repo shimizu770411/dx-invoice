@@ -1,6 +1,7 @@
 import { useFormContext } from 'react-hook-form'
 import { useQuery } from '@tanstack/react-query'
 import { CaseFormData } from '../schemas/CaseFormSchema'
+import { getCaseDateMaxYear } from '../constants/caseDateRange'
 import { FormInput } from '@/components/form/FormInput'
 import { FormDateTimeWithUnspecified } from '@/components/form/FormDateTimeWithUnspecified'
 import { FormAutocomplete } from '@/components/form/FormAutocomplete'
@@ -40,7 +41,7 @@ export function WakeTab() {
                 control={control}
                 label="通夜日時"
                 minYear={1950}
-                maxYear={new Date().getFullYear()}
+                maxYear={getCaseDateMaxYear()}
                 error={errors.wakeAt}
             />
 
@@ -60,7 +61,7 @@ export function WakeTab() {
                 control={control}
                 label="出棺日時"
                 minYear={1950}
-                maxYear={new Date().getFullYear()}
+                maxYear={getCaseDateMaxYear()}
                 error={errors.departureAt}
             />
 
