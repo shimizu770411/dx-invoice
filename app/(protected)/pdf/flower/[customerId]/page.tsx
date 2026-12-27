@@ -17,6 +17,13 @@ import { useDateFormat } from '@/hooks/useDateFormat'
 import { toJapanDateInputValue } from '@/lib/dateUtils'
 import { paginateFlowerReceipts, FLOWER_RECEIPT_ROWS } from '@/lib/flowerReceiptPages'
 import { A4_HEIGHT_MM, RENDER_PDF_MARGIN_PX } from '@/app/(protected)/pdf/components/pdfLayoutConstants'
+import { AutoFitOneLineText } from '@/app/(protected)/pdf/components/AutoFitOneLineText'
+import { formatFlowerQuantity } from '@/lib/flowerFields'
+
+// 宛名の文字の大きさ（収まるときの大きさ。text-2xl と同じ）。長い宛名はここから縮める
+const RECEIPT_ADDRESSEE_BASE_PX = 24
+// 宛名の左右の列の幅。右に敬称（2文字の「御中」まで）が入り、左は宛名を中央に寄せるため同じ幅の空き
+const RECEIPT_HONORIFIC_COL_WIDTH = '3.2rem'
 
 // 領収書1枚に使える高さ（用紙の余白を除いた高さの半分）。端数の丸めで次のページへ押し出されないよう1px引く
 const HALF_SLOT_HEIGHT = `calc((${A4_HEIGHT_MM}mm - ${RENDER_PDF_MARGIN_PX * 2}px) / 2 - 1px)`
@@ -229,12 +236,21 @@ export default function FlowerPdfPage() {
                             ))}
                         </h1>
                         <div className="mb-2 mt-3 w-[90%]">
-                            {/* 宛名は下線の中央に置き、「様」は右端（客先要望 2026-12-17。葬儀の領収書 PdfReceiptLayout と同じ）。
-                                左右の列を同じ幅(1fr)にして名前を中央に寄せる。名前が長い場合は左の列が縮み、「様」とは重ならない */}
-                            <div className="text-bold grid grid-cols-[1fr_auto_1fr] border-b border-black text-2xl">
+                            {/* 宛名は下線の中央に置き、敬称（様・御中）は右端（客先要望 2026-12-17。葬儀の領収書 PdfReceiptLayout と同じ）。
+                                左右の列を同じ幅にして名前を中央に寄せる。長い宛名は文字を縮めて1行に収める（請求書と同じ。2026-12-27） */}
+                            <div
+                                className="text-bold grid items-end border-b border-black text-center text-2xl"
+                                style={{
+                                    gridTemplateColumns: `${RECEIPT_HONORIFIC_COL_WIDTH} minmax(0, 1fr) ${RECEIPT_HONORIFIC_COL_WIDTH}`,
+                                }}
+                            >
                                 <span />
-                                <span data-e2e="flower-receipt-addressee">{target.billToName}</span>
-                                <span className="justify-self-end">様</span>
+                                <div data-e2e="flower-receipt-addressee">
+                                    <AutoFitOneLineText text={target.billToName} basePx={RECEIPT_ADDRESSEE_BASE_PX} />
+                                </div>
+                                <span className="justify-self-end whitespace-nowrap" data-e2e="flower-receipt-honorific">
+                                    {target.billToHonorific}
+                                </span>
                             </div>
                         </div>
                         {/* 金額 */}
@@ -291,7 +307,9 @@ export default function FlowerPdfPage() {
                                         <td className="border border-l-0 border-black px-2 py-0 text-left">
                                             {`${familyName}家　供花代として`}
                                         </td>
-                                        <td className="border border-l-0 border-black px-2 text-right">{'1'}</td>
+                                        <td className="whitespace-nowrap border border-l-0 border-black px-2 text-right" data-e2e="flower-receipt-quantity">
+                                            {formatFlowerQuantity(flower.unit)}
+                                        </td>
                                         <td className="border border-l-0 border-black px-2 text-right">
                                             ¥{flower.amount.toLocaleString()}
                                         </td>

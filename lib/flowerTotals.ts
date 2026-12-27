@@ -4,7 +4,14 @@
  * 入金は供花1件ごと（Flower.isPaid）。
  */
 
-import { buildFlowerLabelText, firstLabelLine, FUNERAL_INVOICE_PAYMENT_METHOD, requiresBillTo } from './flowerFields'
+import {
+    buildFlowerLabelText,
+    firstLabelLine,
+    FUNERAL_INVOICE_PAYMENT_METHOD,
+    requiresBillTo,
+    resolveFlowerHonorific,
+    type FlowerHonorific,
+} from './flowerFields'
 
 export const FLOWER_TAX_RATE = 0.1
 
@@ -84,6 +91,8 @@ export type GroupableFlower = FlowerLike & {
     billToName?: string | null
     billToAddress?: string | null
     billToTel?: string | null
+    /** 宛名の敬称（様・御中）。未設定は様 */
+    billToHonorific?: string | null
     requesterName?: string | null
     labelName?: string | null
     jointNames?: string | null
@@ -99,6 +108,7 @@ export type FlowerDocumentGroup<F> = {
     billToName: string
     billToAddress: string
     billToTel: string | null
+    billToHonorific: FlowerHonorific
     flowers: F[]
 }
 
@@ -106,15 +116,20 @@ export type FlowerDocumentGroup<F> = {
 const NO_TARGET_KEY_PREFIX = 'flower-'
 // 領収書を番号ごとに分けるときの、請求先のキーと番号の区切り
 const RECEIPT_NO_KEY_SEPARATOR = '#'
+// 請求先のキーと敬称の区切り
+const HONORIFIC_KEY_SEPARATOR = '@'
 
 /**
  * 同じ請求先の供花を1枚にまとめる。並びは渡された順（最初に出てきた順）のまま。
+ * 同じ請求先でも敬称（様・御中）が違えば別の1枚にする（1枚に2つの敬称は出せないため。食い違いに書類で気付けるよう、
+ * どちらかに寄せずに分ける。客先確認 2026-12-27）。
  * byReceiptNo のときは、同じ請求先でも領収書No.が違えば別の1枚にする（番号未入力の供花は請求先ごと）
  */
 function groupByBillingTarget<F extends GroupableFlower>(flowers: F[], byReceiptNo = false): FlowerDocumentGroup<F>[] {
     const groups = new Map<string, FlowerDocumentGroup<F>>()
     for (const flower of flowers) {
-        const targetKey = flower.flowerBillingTargetId || `${NO_TARGET_KEY_PREFIX}${flower.id}`
+        const honorific = resolveFlowerHonorific(flower.billToHonorific)
+        const targetKey = `${flower.flowerBillingTargetId || `${NO_TARGET_KEY_PREFIX}${flower.id}`}${HONORIFIC_KEY_SEPARATOR}${honorific}`
         const receiptNo = byReceiptNo ? flower.receiptNo?.trim() || null : null
         const key = receiptNo ? `${targetKey}${RECEIPT_NO_KEY_SEPARATOR}${receiptNo}` : targetKey
         const group = groups.get(key)
@@ -129,16 +144,23 @@ function groupByBillingTarget<F extends GroupableFlower>(flowers: F[], byReceipt
             billToName: flower.billToName?.trim() || firstLabelLine(buildFlowerLabelText(flower)),
             billToAddress: flower.billToAddress ?? '',
             billToTel: flower.billToTel ?? null,
+            billToHonorific: honorific,
             flowers: [flower],
         })
     }
     return [...groups.values()]
 }
 
-/** 登録画面の「登録済みの請求先から入力」の候補。請求先に紐付いた供花から、請求先ごとに1件ずつ */
+/** 登録画面の「登録済みの請求先から入力」の候補。請求先に紐付いた供花から、請求先（と敬称）ごとに1件ずつ */
 export function listBillToOptions(flowers: GroupableFlower[]) {
     return groupByBillingTarget(flowers.filter((f) => f.flowerBillingTargetId)).map(
-        ({ id, billToName, billToAddress, billToTel }) => ({ id, billToName, billToAddress, billToTel })
+        ({ id, billToName, billToAddress, billToTel, billToHonorific }) => ({
+            id,
+            billToName,
+            billToAddress,
+            billToTel,
+            billToHonorific,
+        })
     )
 }
 

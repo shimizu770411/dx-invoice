@@ -8,15 +8,33 @@ import {
     groupFlowersForInvoice,
     groupFlowersForReceipt,
     calcFamilyHoldFlowerFee,
+    listBillToOptions,
     resolveFlowerFee,
 } from '../flowerTotals'
 import {
     buildFlowerLabelText,
     firstLabelLine,
     FLOWER_REQUESTER_MAX_LENGTH,
+    formatFlowerQuantity,
     parseFlowerSaveInput,
     requiresBillTo,
+    resolveFlowerHonorific,
 } from '../flowerFields'
+
+describe('供花の敬称・単位の書類への出し方', () => {
+    it('数量欄は「1基」「1対」。単位が無い既存データや想定外の値は1基', () => {
+        expect(formatFlowerQuantity('基')).toBe('1基')
+        expect(formatFlowerQuantity('対')).toBe('1対')
+        expect(formatFlowerQuantity(undefined)).toBe('1基')
+        expect(formatFlowerQuantity('台')).toBe('1基')
+    })
+
+    it('敬称が無い既存データや想定外の値は様', () => {
+        expect(resolveFlowerHonorific('御中')).toBe('御中')
+        expect(resolveFlowerHonorific(null)).toBe('様')
+        expect(resolveFlowerHonorific('殿')).toBe('様')
+    })
+})
 
 const flower = (amount: number, isPaid = false) => ({ amount, isPaid })
 
@@ -126,7 +144,36 @@ describe('請求書・領収書のまとめ方（2026-12 支払い方法の追�
             f('4', { paymentMethod: 'FAMILY_HOLD', flowerBillingTargetId: 't2', billToName: '佐藤', billToAddress: '浦添市' }),
             f('5', { paymentMethod: 'KIYORAKA' }),
         ])
-        expect(groups.map((g) => [g.id, g.billToName, g.flowers.map((x) => x.id)])).toEqual([['t1', '山田', ['1', '3']]])
+        // 敬称を指定していない（既存データ）供花は様で1枚にまとまる
+        expect(groups.map((g) => [g.billToName, g.billToHonorific, g.flowers.map((x) => x.id)])).toEqual([
+            ['山田', '様', ['1', '3']],
+        ])
+    })
+
+    it('同じ請求先でも敬称が違えば別の1枚にする（食い違いに書類で気付けるよう、どちらかに寄せない）', () => {
+        const groups = groupFlowersForInvoice([
+            f('1', { flowerBillingTargetId: 't1', billToName: '沖縄労働組合', billToAddress: '那覇市', billToHonorific: '御中' }),
+            f('2', { flowerBillingTargetId: 't1', billToName: '沖縄労働組合', billToAddress: '那覇市', billToHonorific: '様' }),
+            f('3', { flowerBillingTargetId: 't1', billToName: '沖縄労働組合', billToAddress: '那覇市', billToHonorific: '御中' }),
+        ])
+        expect(groups.map((g) => [g.billToHonorific, g.flowers.map((x) => x.id)])).toEqual([
+            ['御中', ['1', '3']],
+            ['様', ['2']],
+        ])
+    })
+
+    it('領収書の宛名にも敬称が付く（請求先の無い供花は名札の1行目＋その供花の敬称）', () => {
+        const [group] = groupFlowersForReceipt([
+            f('1', { isPaid: true, paymentMethod: 'VENUE', labelName: '株式会社○○\n代表 山田', billToHonorific: '御中' }),
+        ])
+        expect([group.billToName, group.billToHonorific]).toEqual(['株式会社○○', '御中'])
+    })
+
+    it('登録済みの請求先の候補は敬称も持つ（選ぶと敬称も入る）', () => {
+        const options = listBillToOptions([
+            f('1', { flowerBillingTargetId: 't1', billToName: '沖縄労働組合', billToAddress: '那覇市', billToHonorific: '御中' }),
+        ])
+        expect(options.map((o) => [o.billToName, o.billToHonorific])).toEqual([['沖縄労働組合', '御中']])
     })
 
     it('領収書は支払い方法に関係なく入金済みだけ。請求先の無い供花は1件ずつで、宛名は名札の1行目', () => {
@@ -277,7 +324,10 @@ describe('保存APIの入力検査 parseFlowerSaveInput', () => {
                 billToName: null,
                 billToAddress: null,
                 billToTel: null,
+                // 敬称・単位を送らない呼び出し（古い画面など）は様・基になる
+                billToHonorific: '様',
                 amount: 15000,
+                unit: '基',
                 isPaid: false,
                 receiptNo: null,
                 kind: '生花',
@@ -290,6 +340,14 @@ describe('保存APIの入力検査 parseFlowerSaveInput', () => {
         expect(parseFlowerSaveInput({ ...base, kind: '  ' })).toMatchObject({ input: { kind: '生花' } })
         expect(parseFlowerSaveInput({ ...base, kind: 'あ'.repeat(20) })).toHaveProperty('input')
         expect(parseFlowerSaveInput({ ...base, kind: 'あ'.repeat(21) })).toEqual({ error: '種類は20文字以内で入力してください' })
+    })
+
+    it('敬称は様・御中、単位は基・対を保存し、それ以外の値ははじく', () => {
+        expect(parseFlowerSaveInput({ ...base, billToHonorific: '御中', unit: '対' })).toMatchObject({
+            input: { billToHonorific: '御中', unit: '対' },
+        })
+        expect(parseFlowerSaveInput({ ...base, billToHonorific: '殿' })).toEqual({ error: '敬称を選択してください' })
+        expect(parseFlowerSaveInput({ ...base, unit: '台' })).toEqual({ error: '単位を選択してください' })
     })
 
     it('振込は請求先宛名・住所がないとはじく', () => {

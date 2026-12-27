@@ -1,10 +1,14 @@
 import { z } from 'zod'
 import {
+    FLOWER_HONORIFIC_DEFAULT,
+    FLOWER_HONORIFICS,
     FLOWER_KIND_DEFAULT,
     FLOWER_KIND_MAX_LENGTH,
     FLOWER_LABEL_MAX_LENGTH,
     FLOWER_MIN_AMOUNT,
     FLOWER_PAYMENT_METHODS,
+    FLOWER_UNIT_DEFAULT,
+    FLOWER_UNITS,
     INVOICED_PAYMENT_METHOD,
     requiresBillTo,
 } from '@/lib/flowerFields'
@@ -27,9 +31,12 @@ export const flowerFormSchema = z
         billToName: z.string(),
         billToAddress: z.string(),
         billToTel: z.string(),
+        // 宛名の敬称（様・御中）と数量の単位（基・対）。請求書・領収書に出す
+        billToHonorific: z.enum(FLOWER_HONORIFICS, { errorMap: () => ({ message: '敬称を選択してください' }) }),
         amount: z.coerce
             .number({ invalid_type_error: '金額を入力してください' })
             .min(FLOWER_MIN_AMOUNT, '金額は1以上で入力してください'),
+        unit: z.enum(FLOWER_UNITS, { errorMap: () => ({ message: '単位を選択してください' }) }),
         isPaid: z.boolean(),
         receiptNo: z.string().refine(isValidReceiptNo, RECEIPT_NO_INVALID_MESSAGE),
     })
@@ -54,7 +61,9 @@ export const DEFAULT_FORM_VALUES: FlowerFormData = {
     billToName: '',
     billToAddress: '',
     billToTel: '',
+    billToHonorific: FLOWER_HONORIFIC_DEFAULT,
     amount: 0,
+    unit: FLOWER_UNIT_DEFAULT,
     isPaid: false,
     receiptNo: '',
 }

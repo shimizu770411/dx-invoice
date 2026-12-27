@@ -763,8 +763,12 @@ model Flower {
   billToName    String?  @db.VarChar(100) @map("bill_to_name")
   billToAddress String?  @db.VarChar(255) @map("bill_to_address")
   billToTel     String?  @db.VarChar(30) @map("bill_to_tel")
+  // 請求書・領収書の宛名に付ける敬称（様・御中）。団体宛ては御中（2026-12-27 客先要望）
+  billToHonorific String @default("様") @db.VarChar(10) @map("bill_to_honorific")
   deliveryTo    String?  @db.VarChar(255) @map("delivery_to")
   amount        Int      @default(0)
+  // 数量の単位（基・対）。数量は常に1で、請求書・領収書に「1基」「1対」と出す（2026-12-27 客先要望）
+  unit          String   @default("基") @db.VarChar(10)
   paymentMethod FlowerPaymentMethod @default(TRANSFER) @map("payment_method")
   createdAt     DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
   updatedAt     DateTime @updatedAt @db.Timestamptz(6) @map("updated_at")
