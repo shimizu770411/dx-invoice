@@ -28,8 +28,11 @@ export interface Flower {
     billToName?: string | null
     billToAddress?: string | null
     billToTel?: string | null
+    // 宛名の敬称（様・御中）と数量の単位（基・対）。請求書・領収書に出す
+    billToHonorific?: string
     deliveryTo?: string | null
     amount: number
+    unit?: string
     paymentMethod: FlowerPaymentMethod
     flowerBillingTargetId?: string | null
     // 入金は供花1件ごと（一覧の取得時に付く）。領収№は最新の入金記録のもの

@@ -10,13 +10,17 @@ import { FormSelect } from '@/components/form/FormSelect'
 import { FormCheckbox } from '@/components/form/FormCheckbox'
 import { FormInputWithPostalSearch } from '@/components/form/FormInputWithPostalSearch'
 import {
+    FLOWER_HONORIFICS,
     FLOWER_KIND_DEFAULT,
     FLOWER_KIND_MAX_LENGTH,
     FLOWER_LABEL_MAX_LENGTH,
     FLOWER_PAYMENT_METHODS,
     FLOWER_PAYMENT_METHOD_LABELS,
+    FLOWER_UNITS,
     firstLabelLine,
+    formatFlowerQuantity,
     requiresBillTo,
+    type FlowerHonorific,
 } from '@/lib/flowerFields'
 import { RECEIPT_NO_LENGTH } from '@/lib/receiptNo'
 
@@ -26,6 +30,7 @@ export type BillToOption = {
     billToName: string
     billToAddress: string
     billToTel: string | null
+    billToHonorific: FlowerHonorific
 }
 
 type Props = {
@@ -54,6 +59,7 @@ export function FlowerFormFields({ control, billToOptions, lockedByPayment }: Pr
         setValue('billToName', target.billToName, { shouldValidate: true, shouldDirty: true })
         setValue('billToAddress', target.billToAddress, { shouldValidate: true, shouldDirty: true })
         setValue('billToTel', target.billToTel ?? '', { shouldDirty: true })
+        setValue('billToHonorific', target.billToHonorific, { shouldDirty: true })
     }, [selectedTargetId, billToOptions, setValue])
 
     // 名札は連名を含む複数行なので、宛名には1行目だけを写す
@@ -119,9 +125,9 @@ export function FlowerFormFields({ control, billToOptions, lockedByPayment }: Pr
                             label="登録済みの請求先から入力"
                             options={billToOptions.map((t) => ({
                                 value: t.id,
-                                label: `${t.billToName}　${t.billToAddress}`,
+                                label: `${t.billToName} ${t.billToHonorific}　${t.billToAddress}`,
                             }))}
-                            placeholder="選択すると宛名・住所・連絡先を入力します"
+                            placeholder="選択すると宛名・敬称・住所・連絡先を入力します"
                             disabled={lockedByPayment}
                         />
                     </div>
@@ -168,6 +174,14 @@ export function FlowerFormFields({ control, billToOptions, lockedByPayment }: Pr
                         }
                     />
                 </div>
+                {/* 敬称・単位は領収書にも出るので、金額・請求先と同じく領収済みの間は変えさせない */}
+                <ChoiceButtons
+                    name="billToHonorific"
+                    control={control}
+                    label="敬称"
+                    choices={FLOWER_HONORIFICS.map((h) => ({ value: h, label: h }))}
+                    disabled={lockedByPayment}
+                />
                 <FormInput
                     name="billToTel"
                     control={control}
@@ -175,7 +189,6 @@ export function FlowerFormFields({ control, billToOptions, lockedByPayment }: Pr
                     placeholder="例: 090-1234-5678"
                     disabled={lockedByPayment}
                 />
-                <div />
 
                 <FormCurrencyInput
                     name="amount"
@@ -184,7 +197,13 @@ export function FlowerFormFields({ control, billToOptions, lockedByPayment }: Pr
                     suffix="円"
                     disabled={lockedByPayment}
                 />
-                <div />
+                <ChoiceButtons
+                    name="unit"
+                    control={control}
+                    label="数量"
+                    choices={FLOWER_UNITS.map((u) => ({ value: u, label: formatFlowerQuantity(u) }))}
+                    disabled={lockedByPayment}
+                />
 
                 <div className="flex items-end pb-2">
                     <FormCheckbox name="isPaid" control={control} label="領収済み" />
@@ -202,31 +221,57 @@ export function FlowerFormFields({ control, billToOptions, lockedByPayment }: Pr
     )
 }
 
-/**
- * 支払い方法の選択。1つだけ選ぶ。タブレットで押しやすいよう、一覧の絞り込みボタンと同じ見た目のボタンにする
- */
+/** 支払い方法の選択 */
 function PaymentMethodSelector({ control, disabled }: { control: Control<FlowerFormData>; disabled: boolean }) {
     return (
-        <Controller
+        <ChoiceButtons
             name="paymentMethod"
+            control={control}
+            label="支払い方法"
+            choices={FLOWER_PAYMENT_METHODS.map((method) => ({ value: method, label: FLOWER_PAYMENT_METHOD_LABELS[method] }))}
+            disabled={disabled}
+        />
+    )
+}
+
+/**
+ * 選択肢から1つだけ選ぶ欄。タブレットで押しやすいよう、一覧の絞り込みボタンと同じ見た目のボタンにする
+ * （支払い方法・敬称・単位で使う）
+ */
+function ChoiceButtons({
+    name,
+    control,
+    label,
+    choices,
+    disabled,
+}: {
+    name: 'paymentMethod' | 'billToHonorific' | 'unit'
+    control: Control<FlowerFormData>
+    label: string
+    choices: { value: string; label: string }[]
+    disabled: boolean
+}) {
+    return (
+        <Controller
+            name={name}
             control={control}
             render={({ field, fieldState }) => (
                 <div>
                     <label className="brand-label">
-                        支払い方法
+                        {label}
                         <span className="brand-label-required">*</span>
                     </label>
-                    <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="支払い方法">
-                        {FLOWER_PAYMENT_METHODS.map((method) => {
-                            const active = field.value === method
+                    <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={label}>
+                        {choices.map((choice) => {
+                            const active = field.value === choice.value
                             return (
                                 <button
-                                    key={method}
+                                    key={choice.value}
                                     type="button"
                                     role="radio"
                                     aria-checked={active}
                                     disabled={disabled}
-                                    onClick={() => field.onChange(method)}
+                                    onClick={() => field.onChange(choice.value)}
                                     className="px-5 py-2 transition-colors font-mincho disabled:cursor-not-allowed disabled:opacity-50"
                                     style={{
                                         fontSize: '15px',
@@ -239,7 +284,7 @@ function PaymentMethodSelector({ control, disabled }: { control: Control<FlowerF
                                         color: active ? '#ffffff' : 'var(--brand-navy)',
                                     }}
                                 >
-                                    {FLOWER_PAYMENT_METHOD_LABELS[method]}
+                                    {choice.label}
                                 </button>
                             )
                         })}

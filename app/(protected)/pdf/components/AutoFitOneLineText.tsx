@@ -18,13 +18,25 @@ function estimateCharWidthRatio(ch: string): number {
     return code <= 0xff ? HALF_WIDTH_CHAR_RATIO : FULL_WIDTH_CHAR_RATIO
 }
 
-function computeWeightedWidth(text: string): number {
-    const width = Array.from(text).reduce((sum, ch) => sum + estimateCharWidthRatio(ch), 0)
+// 字間（letter-spacing, em）は1文字ごとに文字幅へ足す
+function computeWeightedWidth(text: string, letterSpacingEm: number): number {
+    const width = Array.from(text).reduce((sum, ch) => sum + estimateCharWidthRatio(ch) + letterSpacingEm, 0)
     return width > 0 ? width : 1
 }
 
-export function AutoFitOneLineText({ text, basePx }: { text: string; basePx: number }) {
-    const weightedWidth = computeWeightedWidth(text) * SAFETY_MARGIN_RATIO
+/**
+ * letterSpacingEm: 字間を広げて組む欄（請求書の宛名など）で、字間の分も含めて1行に収めるための指定。省略時は字間なし
+ */
+export function AutoFitOneLineText({
+    text,
+    basePx,
+    letterSpacingEm = 0,
+}: {
+    text: string
+    basePx: number
+    letterSpacingEm?: number
+}) {
+    const weightedWidth = computeWeightedWidth(text, letterSpacingEm) * SAFETY_MARGIN_RATIO
     // コンテナ幅(100cqw)を文字幅の合計で割ると、ちょうど1行に収まるフォントサイズになる。
     // basePxを超えて拡大はしない・AUTO_FIT_MIN_FONT_PXより小さくはしない（それ以上は
     // text-overflow:ellipsisによる省略に委ねる）。
@@ -39,6 +51,7 @@ export function AutoFitOneLineText({ text, basePx }: { text: string; basePx: num
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                     maxWidth: '100%',
+                    ...(letterSpacingEm ? { letterSpacing: `${letterSpacingEm}em` } : {}),
                 }}
             >
                 {text}

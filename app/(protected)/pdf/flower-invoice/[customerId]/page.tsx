@@ -14,9 +14,15 @@ import { handleLoadError, handleOperationError } from '@/lib/errorHandler'
 import { useDateFormat } from '@/hooks/useDateFormat'
 import { toJapanDateInputValue } from '@/lib/dateUtils'
 import { buildCustomerNumberFromDocNo, pickCaseDocNo } from '@/lib/documentUtils'
+import { formatFlowerQuantity } from '@/lib/flowerFields'
+import { AutoFitOneLineText } from '@/app/(protected)/pdf/components/AutoFitOneLineText'
 
 /** 明細テーブルの本体（データ行＋空行）の最低行数 */
 const ITEM_TABLE_MIN_ROWS = 5
+
+/** 宛名の文字の大きさ（収まるときの大きさ。1.2rem）と字間。長い宛名はここから縮める */
+const ADDRESSEE_BASE_PX = 19.2
+const ADDRESSEE_LETTER_SPACING_EM = 0.2
 
 /** 口座種別の1文字略記（振込先ブロックの表示用） */
 const BANK_TYPE_ABBREVIATIONS: Record<string, string> = {
@@ -186,6 +192,7 @@ export default function FlowerInvoicePdfPage() {
                     return (
                         <div
                             key={target.id}
+                            data-e2e="flower-invoice"
                             className="mt-4"
                             style={{
                                 pageBreakAfter: targetIndex < targets.length - 1 ? 'always' : 'auto',
@@ -215,12 +222,25 @@ export default function FlowerInvoicePdfPage() {
                                                 }}
                                             />
                                         </div>
+                                        {/* 団体名など長い宛名は文字を縮めて1行に収める（2行に折り返して敬称と重なる不具合 2026-12-27 客先報告）。
+                                            短い宛名は今までどおりの大きさ・字間で出る */}
                                         <div
-                                            className="flex w-[21rem] items-baseline justify-between border-b-2 border-black pb-[0.4rem] pl-[2.2rem] text-[1.2rem] leading-none tracking-[0.2em]"
+                                            className="flex w-[21rem] items-end justify-between gap-[0.4rem] border-b-2 border-black pb-[0.4rem] pl-[2.2rem] text-[1.2rem] leading-none"
                                             style={{ paddingTop: '4.2rem' }}
                                         >
-                                            <span>{target.billToName}</span>
-                                            <span className="tracking-[0.1em]">様</span>
+                                            <div className="min-w-0 flex-1" data-e2e="flower-invoice-addressee">
+                                                <AutoFitOneLineText
+                                                    text={target.billToName}
+                                                    basePx={ADDRESSEE_BASE_PX}
+                                                    letterSpacingEm={ADDRESSEE_LETTER_SPACING_EM}
+                                                />
+                                            </div>
+                                            <span
+                                                className="flex-shrink-0 whitespace-nowrap tracking-[0.1em]"
+                                                data-e2e="flower-invoice-honorific"
+                                            >
+                                                {target.billToHonorific}
+                                            </span>
                                         </div>
                                     </div>
 
@@ -345,8 +365,8 @@ export default function FlowerInvoicePdfPage() {
                                                 <td className="border border-black px-[0.5rem] py-[0.6rem] text-left">
                                                     {familyName}家　供花代として
                                                 </td>
-                                                <td className="border border-black px-[0.5rem] py-[0.6rem] text-center whitespace-nowrap">
-                                                    1基
+                                                <td className="border border-black px-[0.5rem] py-[0.6rem] text-center whitespace-nowrap" data-e2e="flower-invoice-quantity">
+                                                    {formatFlowerQuantity(flower.unit)}
                                                 </td>
                                                 <td className="border border-black px-[0.5rem] py-[0.6rem] text-right tabular-nums">
                                                     {flower.amount.toLocaleString()}

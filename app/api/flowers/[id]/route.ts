@@ -73,7 +73,7 @@ export async function PUT(request: NextRequest, props: { params: Promise<{ id: s
             const latest = await findLatestFlowerPayment(tx, flowerId)
             const wasPaid = latest?.status === 'PAID'
 
-            // 入金済みのまま: 領収№と種類だけ変える。金額・請求先は入金額・領収書と食い違うので変えない
+            // 入金済みのまま: 領収№と種類だけ変える。金額・請求先（敬称を含む）・単位は入金額・領収書と食い違うので変えない
             // （種類は金額・領収書に関係しないので、入金済みでも直せる）
             if (wasPaid && input.isPaid) {
                 // 領収№が変わると別の領収書（1枚）へ移るので、領収書の承認を外す（移った先で承認し直す）
@@ -102,7 +102,9 @@ export async function PUT(request: NextRequest, props: { params: Promise<{ id: s
                     billToName: input.billToName,
                     billToAddress: input.billToAddress,
                     billToTel: input.billToTel,
+                    billToHonorific: input.billToHonorific,
                     amount: input.amount,
+                    unit: input.unit,
                     paymentMethod: input.paymentMethod,
                     kind: input.kind,
                 },

@@ -52,6 +52,33 @@ export function buildFlowerLabelText(flower: LabelSource): string {
 export const FLOWER_KIND_DEFAULT = '生花'
 export const FLOWER_KIND_MAX_LENGTH = 20
 
+/** 請求書・領収書の宛名の敬称。団体宛ては御中（2026-12-27 客先要望）。既存データと未指定は様 */
+export const FLOWER_HONORIFICS = ['様', '御中'] as const
+export type FlowerHonorific = (typeof FLOWER_HONORIFICS)[number]
+export const FLOWER_HONORIFIC_DEFAULT: FlowerHonorific = '様'
+
+/** 数量の単位。数量は常に1で「1基」「1対」と出す（2026-12-27 客先要望）。既存データと未指定は基 */
+export const FLOWER_UNITS = ['基', '対'] as const
+export type FlowerUnit = (typeof FLOWER_UNITS)[number]
+export const FLOWER_UNIT_DEFAULT: FlowerUnit = '基'
+/** 供花1件の数量（請求書・領収書の数量欄に単位を付けて出す） */
+export const FLOWER_QUANTITY = 1
+
+/** 保存値の敬称。DBの値が想定外でも書類には様を出す */
+export function resolveFlowerHonorific(value: string | null | undefined): FlowerHonorific {
+    return FLOWER_HONORIFICS.find((h) => h === value) ?? FLOWER_HONORIFIC_DEFAULT
+}
+
+/** 保存値の単位。DBの値が想定外でも書類には基を出す */
+export function resolveFlowerUnit(value: string | null | undefined): FlowerUnit {
+    return FLOWER_UNITS.find((u) => u === value) ?? FLOWER_UNIT_DEFAULT
+}
+
+/** 請求書・領収書の数量欄の文字（例: 1基） */
+export function formatFlowerQuantity(unit: string | null | undefined): string {
+    return `${FLOWER_QUANTITY}${resolveFlowerUnit(unit)}`
+}
+
 /** 金額（税抜）の下限。0円の供花は登録させない */
 export const FLOWER_MIN_AMOUNT = 1
 
@@ -63,7 +90,9 @@ export type FlowerSaveInput = {
     billToName: string | null
     billToAddress: string | null
     billToTel: string | null
+    billToHonorific: FlowerHonorific
     amount: number
+    unit: FlowerUnit
     isPaid: boolean
     receiptNo: string | null
     kind: string
@@ -100,6 +129,12 @@ export function parseFlowerSaveInput(data: any): { input: FlowerSaveInput } | { 
     const kind = toNullableText(data?.kind) ?? FLOWER_KIND_DEFAULT
     if (kind.length > FLOWER_KIND_MAX_LENGTH) return { error: `種類は${FLOWER_KIND_MAX_LENGTH}文字以内で入力してください` }
 
+    // 敬称・単位は項目ごと省略されたら既定値（様・基）。選択肢に無い値は受け付けない
+    const billToHonorific = data?.billToHonorific ?? FLOWER_HONORIFIC_DEFAULT
+    if (!FLOWER_HONORIFICS.includes(billToHonorific)) return { error: '敬称を選択してください' }
+    const unit = data?.unit ?? FLOWER_UNIT_DEFAULT
+    if (!FLOWER_UNITS.includes(unit)) return { error: '単位を選択してください' }
+
     return {
         input: {
             labelName,
@@ -108,7 +143,9 @@ export function parseFlowerSaveInput(data: any): { input: FlowerSaveInput } | { 
             billToName,
             billToAddress,
             billToTel: toNullableText(data?.billToTel),
+            billToHonorific,
             amount,
+            unit,
             isPaid: data?.isPaid === true,
             receiptNo: normalizeReceiptNo(data?.receiptNo),
             kind,
